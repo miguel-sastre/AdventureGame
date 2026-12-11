@@ -245,7 +245,10 @@ Other files:
 - The successful route ended in Victory.
 - Historical lesson checks remain documented in RTM.MD and exercise notes.
 
-Fresh-clone verification remains pending.
+Fresh-clone verification passed for commit 0e5bc91:
+git clone, dotnet restore, dotnet build, all 106 tests, and dotnet run
+succeeded. The Wooden Door, movement, LOOK, and QUIT worked.
+The cloned working tree remained clean.
 
 ## Lesson history
 
@@ -254,10 +257,6 @@ The main branch is updated with completed checkpoints.
 
 ## Remaining final work
 
-## Remaining final work
-
-- Commit and push the final integration.
-- Verify a fresh clone, restore, build, test, and run.
 - Record and upload the demo and code-walkthrough videos.
 - Review and correct captions on both videos.
 - Verify the GitHub and YouTube submission links in a signed-out browser.

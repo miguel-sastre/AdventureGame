@@ -81,4 +81,6 @@ command rejection, persistent world changes, and voluntary termination.
 Two additional automated tests confirm that TAKE and USE attempts on
 a dropped, switched-off Lamp in unlit darkness are interrupted by the Grue.
 
-Fresh-clone verification and submission videos remain pending.
+Fresh-clone verification passed for commit 0e5bc91: restore, build,
+all 106 tests, and a gameplay smoke check succeeded with a clean working tree.
+Submission videos, captions, and final link checks remain pending.

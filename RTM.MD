@@ -62,7 +62,7 @@ Document, revision 2026.11.30.8.
 | AGB-NFR-002 | Clear feedback | VERIFIED | Feedback covers malformed requests, missing objects, blocked actions, item effects, repeated operations, Chest release, defeat, and victory. Automated checks and the manual winning route passed. |
 | AGB-NFR-003 | Robust input handling | VERIFIED | Normalization, syntax validation, multiword names, USE targeting, EOF handling, and hazard precedence are covered by the complete 106-test suite and manual rejection checks. |
 | AGB-NFR-004 | Repeatable demonstration paths | VERIFIED | Manual checks covered all six GDD baseline sections: successful adventure, darkness and Grue defeat, Goblin defeat, command/object interaction, persistent state, and voluntary termination. Side Chamber and Spare Lamp make the additional darkness scenarios reachable. Video recording remains pending. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded during final integration and the latest complete test run passed all 106 tests. Fresh-clone restore, build, test, and run verification remains pending. |
+| AGB-NFR-005 | Buildability | VERIFIED | Fresh clone of commit 0e5bc91 restored and built successfully, passed all 106 tests, and ran successfully. Wooden Door opening, movement, LOOK, and QUIT worked; the cloned working tree remained clean. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
