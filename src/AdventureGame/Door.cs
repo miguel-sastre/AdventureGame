@@ -1,24 +1,19 @@
-using System;
-
 namespace AdventureGame;
 
-public class Door : IOpenable
+public class Door : OpenableObject
 {
   private readonly Item? _requiredKey;
 
-  public string Name { get; }
-  public bool IsLocked { get; private set; }
-  public bool IsOpen { get; private set; }
-
   public Door(string name, Item? requiredKey = null)
+      : base(name, requiredKey is not null)
   {
-    Name = name;
     _requiredKey = requiredKey;
-    IsLocked = requiredKey is not null;
   }
 
-  public bool TryOpen(Player player, out string message)
+  public override bool TryOpen(Player player, out string message)
   {
+    ArgumentNullException.ThrowIfNull(player);
+
     if (IsOpen)
     {
       message = $"The {Name} is already open.";
@@ -27,30 +22,18 @@ public class Door : IOpenable
 
     if (IsLocked)
     {
-      bool carriesKey = false;
-
-      foreach (Item item in player.Inventory)
-      {
-        if (ReferenceEquals(item, _requiredKey))
-        {
-          carriesKey = true;
-          break;
-        }
-      }
-
-      if (!carriesKey)
+      if (_requiredKey is null || !player.Carries(_requiredKey))
       {
         message = $"The {Name} is locked. You need its key.";
         return false;
       }
 
-      IsLocked = false;
-      IsOpen = true;
+      CompleteOpening();
       message = $"You unlock and open the {Name}.";
       return true;
     }
 
-    IsOpen = true;
+    CompleteOpening();
     message = $"You open the {Name}.";
     return true;
   }

@@ -4,7 +4,7 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Lesson 10 — Treasure Chests and Victory.
+Final integration — Lessons 1–10 complete, with final GDD demonstration checks.
 
 The game supports movement, inventory, darkness, Lamps, Grue hazards,
 doors, keys, Levers, Goblins, Potions, Weapons, Treasure Chests, and victory.
@@ -68,26 +68,35 @@ End-of-input closes the game normally.
 
 | Room | Normal lighting | Loose items | Mechanisms or creatures |
 |---|---|---|---|
-| Entrance | Lit | None | None |
-| Gallery | Lit | Old Coin, Copper Ring, Lamp | Iron Door on EAST passage |
+| Entrance | Lit | None | Wooden Door on EAST passage |
+| Gallery | Lit | Old Coin, Copper Ring, Lamp, Spare Lamp | Wooden Door WEST; Iron Door EAST |
 | Archive | Dark | Brass Token, Iron Key | None |
-| Storage | Lit | Weapon | Shared Iron Door on WEST passage; Lever |
+| Side Chamber | Lit | None | None |
+| Storage | Lit | Weapon | Iron Door WEST; Lever |
 | Workshop | Lit | Potion | Goblin guarding EAST |
 | Inner Hall | Lit | Chest Key | Locked Treasure Chest containing Treasure |
 
 Initial connections:
 
-- Entrance EAST connects to Gallery WEST.
+- Entrance EAST connects to Gallery WEST through Wooden Door.
 - Gallery NORTH connects to Archive SOUTH.
-- Gallery EAST connects to Storage WEST through the Iron Door.
+- Archive EAST connects to Side Chamber WEST.
+- Gallery EAST connects to Storage WEST through Iron Door.
 - Workshop EAST connects to Inner Hall WEST.
 - Storage and Workshop are initially disconnected.
 
-Activating the Lever connects Storage NORTH to Workshop SOUTH.
+Activating Lever connects Storage NORTH to Workshop SOUTH.
 
-The player starts Healthy. Lamp starts off.
+The player starts Healthy. Both Lamps start off.
+Wooden Door starts unlocked but closed.
 Iron Door and Treasure Chest start locked and closed.
-Their compatible Keys are separate objects and remain carried after opening.
+Compatible Keys remain carried after opening.
+
+Side Chamber provides a second Archive exit for demonstrating the
+difference between an available exit and the actual entry route.
+
+Spare Lamp allows demonstration of unsafe TAKE and USE attempts on
+a dropped, switched-off Lamp after the remaining light is switched off.
 
 ## Gameplay rules
 
@@ -120,7 +129,8 @@ Grue defeat, fatal Goblin attacks, victory, and QUIT end the session.
 
 Start a fresh game and enter:
 
-```text
+```
+OPEN WOODEN DOOR
 GO EAST
 TAKE LAMP
 USE LAMP
@@ -154,7 +164,7 @@ successful opening, repeated opening, retained Keys, and victory.
 
 The final output includes:
 
-```text
+```
 You take the Treasure.
 You recovered the Treasure. Victory!
 ```
@@ -174,8 +184,13 @@ QUIT can end such a session normally.
 - Room controls collections and reciprocal connections.
 - Program controls session termination.
 
-Abstract-class coverage and differences from the original submitted
-design still need reconciliation before the final walkthrough.
+OpenableObject is an abstract class implementing IOpenable.
+It owns shared name, locked state, and open state.
+Door and TreasureChest inherit these members and override TryOpen.
+CompleteOpening provides the protected operation that updates shared state.
+
+DESIGN-RECONCILIATION.MD explains changes from the original design,
+including behavior updated to match GDD revision 2026.11.30.8.
 
 ## Project structure
 
@@ -186,6 +201,7 @@ Game source files are in src/AdventureGame:
 - PlayerHealth.cs — Healthy, Wounded, and Defeated states
 - Item.cs — shared identity and virtual item-use behavior
 - Lamp.cs, Potion.cs, Weapon.cs — specialized item effects
+- OpenableObject.cs — abstract base for Door and TreasureChest
 - Door.cs — passage opening and compatible-key checks
 - TreasureChest.cs — guarded opening and original Treasure release
 - Lever.cs — persistent passage activation
@@ -211,18 +227,25 @@ Other files:
 
 ## Verification
 
-- Local build succeeded.
-- All 101 automated tests passed.
-- All 10 selected Chest, victory, and OPEN-darkness tests passed again.
-- Earlier Lever tests were migrated to the IInteractable collection API.
-- InteractableTests verifies dispatch for Lever and another test mechanism.
-- TreasureChestTests verifies compatible-key identity, one-time release,
-  retained Key, original Treasure identity, local lookup, placement,
-  darkness concealment, and rejection of a same-name victory substitute.
-- Console tests verify ordered opening and taking, victory termination,
-  opening without victory, and Grue precedence.
-- The manual winning route matched expectations and ended in Victory.
-- Lesson 10 exercises are recorded in Lesson10-Exercises.md.
+## Verification
+
+- Local build succeeded during final integration.
+- The latest complete automated test run passed all 106 tests.
+- Wooden Door checks confirm initial blocking, keyless opening,
+  shared state, repeated-opening feedback, and two-way traversal.
+- OpenableObject tests exercise Door and TreasureChest overrides through
+  abstract-base references and verify one-time Treasure release.
+- Side Chamber checks cover unsafe non-entry movement in darkness and
+  safe retreat after entering Archive from Side Chamber.
+- Two tests verify Grue interruption of TAKE and USE attempts on a
+  dropped, switched-off Lamp.
+- Manual GDD demonstration checks passed for the successful adventure,
+  Lamp and darkness behavior, Grue and Goblin defeat, command and object
+  rejection, persistent world changes, and voluntary termination.
+- The successful route ended in Victory.
+- Historical lesson checks remain documented in RTM.MD and exercise notes.
+
+Fresh-clone verification remains pending.
 
 ## Lesson history
 
@@ -231,12 +254,10 @@ The main branch is updated with completed checkpoints.
 
 ## Remaining final work
 
-- Add an initially unlocked, closed Door to the actual dungeon.
-  The unlocked Wooden Door currently exists only in tests.
-- Reconcile the original design with the final implementation and
-  prepare the required OOP walkthrough, including abstract classes.
-- Verify the complete GDD baseline demonstration.
+## Remaining final work
+
+- Commit and push the final integration.
 - Verify a fresh clone, restore, build, test, and run.
-- Finish the final RTM review.
 - Record and upload the demo and code-walkthrough videos.
-- Review captions and verify the submission links.
+- Review and correct captions on both videos.
+- Verify the GitHub and YouTube submission links in a signed-out browser.

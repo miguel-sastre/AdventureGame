@@ -14,6 +14,16 @@ public class GrueCommandTests
 {
     private static string Play(params string[] commands)
     {
+        // Existing routes begin by opening the unlocked entrance door.
+        string[] route = new string[commands.Length + 1];
+        route[0] = "OPEN WOODEN DOOR";
+        Array.Copy(commands, 0, route, 1, commands.Length);
+
+        return PlayFromEntrance(route);
+    }
+
+    private static string PlayFromEntrance(params string[] commands)
+    {
         TextReader originalInput = Console.In;
         TextWriter originalOutput = Console.Out;
 
@@ -807,5 +817,184 @@ public class GrueCommandTests
         Assert.Contains("You move SOUTH to Gallery.", malformed);
         Assert.DoesNotContain("A Grue devours you.", malformed);
         Assert.Contains("You leave the dungeon.", malformed);
+    }
+    [Fact]
+    public void WoodenDoor_StartsClosedOpensWithoutKeyAndStaysOpen()
+    {
+        string output = PlayFromEntrance(
+            "INVENTORY",
+            "GO EAST",
+            "OPEN WOODEN DOOR",
+            "GO EAST",
+            "GO WEST",
+            "OPEN WOODEN DOOR",
+            "QUIT");
+
+        Assert.Contains("EAST door: Wooden Door (closed)", output);
+        Assert.Contains("Inventory: (empty)", output);
+
+        int blocked = output.IndexOf(
+            "The Wooden Door is closed. You cannot pass.",
+            StringComparison.Ordinal);
+
+        int opened = output.IndexOf(
+            "You open the Wooden Door.",
+            StringComparison.Ordinal);
+
+        int entered = output.IndexOf(
+            "You move EAST to Gallery.",
+            StringComparison.Ordinal);
+
+        int returned = output.IndexOf(
+            "You move WEST to Entrance.",
+            StringComparison.Ordinal);
+
+        int repeated = output.IndexOf(
+            "The Wooden Door is already open.",
+            StringComparison.Ordinal);
+
+        Assert.True(blocked >= 0);
+        Assert.True(opened > blocked);
+        Assert.True(entered > opened);
+        Assert.True(returned > entered);
+        Assert.True(repeated > returned);
+
+        Assert.Contains("WEST door: Wooden Door (open)", output);
+        Assert.Contains("EAST door: Wooden Door (open)", output);
+        Assert.DoesNotContain("The Wooden Door is locked.", output);
+        Assert.Contains("You leave the dungeon.", output);
+    }
+    [Fact]
+    public void Archive_ExistingEastExitRequiresLightUnlessItIsEntryRoute()
+    {
+        string darkAttempt = Play(
+            "GO EAST",
+            "GO NORTH",
+            "GO EAST",
+            "QUIT");
+
+        Assert.Contains(
+            "A Grue devours you. You have been defeated.",
+            darkAttempt);
+
+        Assert.DoesNotContain(
+            "You move EAST to Side Chamber.",
+            darkAttempt);
+
+        Assert.DoesNotContain(
+            "There is no exit EAST from Archive.",
+            darkAttempt);
+
+        Assert.DoesNotContain("You leave the dungeon.", darkAttempt);
+
+        string illuminated = Play(
+            "GO EAST",
+            "TAKE LAMP",
+            "USE LAMP",
+            "GO NORTH",
+            "GO EAST",
+            "GO WEST",
+            "USE LAMP",
+            "GO EAST",
+            "QUIT");
+
+        Assert.Contains("You move EAST to Side Chamber.", illuminated);
+        Assert.Contains("You move WEST to Archive.", illuminated);
+        Assert.Contains("The room falls dark.", illuminated);
+
+        int darkness = illuminated.IndexOf(
+            "The room falls dark.",
+            StringComparison.Ordinal);
+
+        // After returning from Side Chamber, EAST is the actual retreat.
+        Assert.Contains(
+            "You move EAST to Side Chamber.",
+            illuminated.Substring(darkness));
+
+        Assert.DoesNotContain("A Grue devours you.", illuminated);
+        Assert.Contains("You leave the dungeon.", illuminated);
+    }
+    [Fact]
+    public void DroppedOffLamp_TakeInDarknessIsInterrupted()
+    {
+        string output = Play(
+            "GO EAST",
+            "TAKE LAMP",
+            "TAKE SPARE LAMP",
+            "USE SPARE LAMP",
+            "GO NORTH",
+            "DROP LAMP",
+            "LOOK",
+            "USE SPARE LAMP",
+            "TAKE LAMP",
+            "QUIT");
+
+        int dropped = output.IndexOf(
+            "You drop the Lamp.",
+            StringComparison.Ordinal);
+
+        Assert.True(dropped >= 0);
+
+        int darkness = output.IndexOf(
+            "The room falls dark.",
+            dropped,
+            StringComparison.Ordinal);
+
+        Assert.True(darkness > dropped);
+
+        string afterDarkness = output.Substring(darkness);
+
+        Assert.Contains(
+            "You reach into the blackness.",
+            afterDarkness);
+
+        Assert.Contains(
+            "A Grue devours you. You have been defeated.",
+            afterDarkness);
+
+        Assert.DoesNotContain("You take the Lamp.", afterDarkness);
+        Assert.DoesNotContain("You leave the dungeon.", afterDarkness);
+    }
+
+    [Fact]
+    public void DroppedOffLamp_UseInDarknessIsInterruptedBeforePossessionCheck()
+    {
+        string output = Play(
+            "GO EAST",
+            "TAKE LAMP",
+            "TAKE SPARE LAMP",
+            "USE SPARE LAMP",
+            "GO NORTH",
+            "DROP LAMP",
+            "USE SPARE LAMP",
+            "USE LAMP",
+            "QUIT");
+
+        int dropped = output.IndexOf(
+            "You drop the Lamp.",
+            StringComparison.Ordinal);
+
+        Assert.True(dropped >= 0);
+
+        int darkness = output.IndexOf(
+            "The room falls dark.",
+            dropped,
+            StringComparison.Ordinal);
+
+        Assert.True(darkness > dropped);
+
+        string afterDarkness = output.Substring(darkness);
+
+        Assert.Contains(
+            "A heavy movement in the darkness interrupts your thoughts.",
+            afterDarkness);
+
+        Assert.Contains(
+            "A Grue devours you. You have been defeated.",
+            afterDarkness);
+
+        Assert.DoesNotContain("You are not carrying LAMP.", afterDarkness);
+        Assert.DoesNotContain("The Lamp is now on.", afterDarkness);
+        Assert.DoesNotContain("You leave the dungeon.", afterDarkness);
     }
 }

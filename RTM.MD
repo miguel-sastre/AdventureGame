@@ -18,7 +18,7 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates six rooms, including Inner Hall east of Workshop. Lever activation connects Storage and Workshop. Connection tests and manual routes passed. |
+| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates seven Rooms. Archive connects EAST to Side Chamber; Lever activation connects Storage and Workshop. Connection tests and manual routes passed. |
 | AGB-FR-002 | Describe visible rooms | VERIFIED | ShowRoom displays descriptions, exits, loose items, Door states, interactive mechanisms, Goblins, and Chest state after checking illumination. Automated display checks and the manual winning route passed. |
 | AGB-FR-003 | Movement through available exits | VERIFIED | Player.TryMove checks direction, neighbor, Door, and registered Goblin before updating location. Unguarded movement and wounded retreat passed automated and manual checks. |
 | AGB-FR-004 | Reject invalid movement | VERIFIED | Unsupported directions, missing exits, closed doors, and Goblin blocking preserve location and return direction. Goblin attacks may change health despite movement failure. Automated and manual checks passed. |
@@ -31,9 +31,9 @@ Document, revision 2026.11.30.8.
 | AGB-FR-011 | Drop items | VERIFIED | Player.TryDrop transfers a carried item into the current room. Drop, travel, and retake checks passed. |
 | AGB-FR-012 | Use items | VERIFIED | UseCommand parses USE with an optional ON target, selects a carried Item, and calls virtual TryUse. Missing items, unsupported items, invalid targets, and malformed syntax receive the appropriate feedback. Automated and manual checks passed. |
 | AGB-FR-013 | Different item effects | VERIFIED | Lamp toggles light; Potion heals a Wounded player and consumes the exact carried instance; Weapon removes a named local Goblin and remains carried. Item-typed dispatch tests and the manual route passed. |
-| AGB-FR-014 | Locked objects and initial door states | PARTIAL | Iron Door and Treasure Chest start locked and closed. Unlocked closed Doors are tested but still need placement in the actual dungeon. Chest state and opening checks passed. |
+| AGB-FR-014 | Locked objects and initial door states | VERIFIED | Wooden Door starts unlocked and closed in the actual dungeon. Iron Door and Treasure Chest start locked and closed. Automated and manual checks confirm blocked movement, compatible-key requirements, and keyless opening of Wooden Door. |
 | AGB-FR-015 | Compatible keys | VERIFIED | Door and TreasureChest require their exact compatible carried Key references. Same-name lookalikes are rejected, and successful opening retains the Keys. Automated checks and manual opening passed. |
-| AGB-FR-016 | Openable objects | VERIFIED | Door and TreasureChest implement IOpenable. OpenCommand uses local FindOpenable lookup and dispatches TryOpen through the interface. Repeated opening leaves state unchanged. Tests passed. |
+| AGB-FR-016 | Openable objects | VERIFIED | Door and TreasureChest inherit OpenableObject and implement its abstract TryOpen operation. OpenCommand dispatches through IOpenable. Tests confirm distinct effects, shared opening state, and unchanged repeated opening. |
 | AGB-FR-017 | Lever interaction | VERIFIED | Lever implements IInteractable. Room stores interactive objects through guarded placement and lookup. InteractCommand calls TryInteract; display reads Status. Migrated Lever tests and a second test mechanism verify interface dispatch. |
 | AGB-FR-018 | Room creatures | VERIFIED | Room exposes a read-only Goblins collection with guarded placement and name/direction lookup. Tests cover empty rooms, multiple distinct guards, invalid placement, and concealed creatures in darkness. |
 | AGB-FR-019 | Different creature behavior | VERIFIED | Goblin guards one registered exit while Grue interrupts unsafe commands in darkness. Weapon removal prevents the defeated Goblin from guarding or attacking again. Automated and manual checks passed. |
@@ -48,7 +48,7 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-RULE-001 | Unique object location | PARTIAL | Tests verify original item transfers and Treasure containment, release, and collection. Potion consumption removes its carried reference. Unique placement across different Rooms remains a world-setup responsibility; the final setup audit is pending. |
+| AGB-RULE-001 | Unique object location | VERIFIED | Final setup inspection places each loose Item in one Room, Treasure only in its Chest, Lever in Storage, and Goblin in Workshop. Each Door is one shared object associated with both sides of its passage. Transfer, consumption, and Chest-release tests preserve original references. |
 | AGB-RULE-002 | Inventory transfers | VERIFIED | TAKE and DROP transfer original references. Successful Potion recovery removes only the exact consumed Potion without placing it in a room; healthy use retains it. Transfer and consumption tests passed. |
 | AGB-RULE-003 | Persistent world state | VERIFIED | Item locations, Lamp state, Door state, Lever passages, health, Potion consumption, Goblin removal, and Chest opening persist during a session. Repeated opening cannot release extra Treasure. Automated checks and the winning route passed. |
 | AGB-RULE-004 | Capability differences | VERIFIED | TAKE selects Items, USE delegates Item-specific effects, OPEN selects IOpenable objects, and INTERACT selects IInteractable objects. Unsupported requests receive feedback when normal execution is reached. Tests passed. |
@@ -60,9 +60,9 @@ Document, revision 2026.11.30.8.
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
 | AGB-NFR-002 | Clear feedback | VERIFIED | Feedback covers malformed requests, missing objects, blocked actions, item effects, repeated operations, Chest release, defeat, and victory. Automated checks and the manual winning route passed. |
-| AGB-NFR-003 | Robust input handling | VERIFIED | Existing normalization, argument validation, multiword names, USE targeting, EOF handling, and centralized Grue precedence remain. Chest and interaction integration passed the complete 101-test suite. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | The full lesson winning route was reproduced, alongside earlier feature and defeat checks. The final GDD baseline demonstration and recordings still need verification. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 101 tests passed. The 10 selected Chest, victory, and OPEN-darkness tests passed again. Fresh-clone verification and final delivery remain pending. |
+| AGB-NFR-003 | Robust input handling | VERIFIED | Normalization, syntax validation, multiword names, USE targeting, EOF handling, and hazard precedence are covered by the complete 106-test suite and manual rejection checks. |
+| AGB-NFR-004 | Repeatable demonstration paths | VERIFIED | Manual checks covered all six GDD baseline sections: successful adventure, darkness and Grue defeat, Goblin defeat, command/object interaction, persistent state, and voluntary termination. Side Chamber and Spare Lamp make the additional darkness scenarios reachable. Video recording remains pending. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded during final integration and the latest complete test run passed all 106 tests. Fresh-clone restore, build, test, and run verification remains pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -350,13 +350,38 @@ design reconciliation, and final clean-clone checks remain pending.
 - Lesson10-Exercises.md records the three Treasure locations,
   corrected Chest opening, and comparison of victory designs.
 
+  ## Final integration evidence
+
+- All 106 automated tests passed locally.
+- Wooden Door was added between Entrance and Gallery, initially
+  unlocked and closed.
+- Existing full-game test routes open Wooden Door before continuing.
+  A dedicated test starts with it closed and checks its complete behavior.
+- OpenableObject provides shared protected opening behavior and an
+  abstract TryOpen contract.
+- Door and TreasureChest inherit the base class and override TryOpen.
+- Abstract-base dispatch tests verify distinct effects and original
+  Treasure identity without repeated release.
+- Side Chamber was added EAST of Archive.
+- Tests verify that this available exit is unsafe in darkness when it
+  is not the actual entry route, and safe when it is the actual retreat.
+- Spare Lamp was added to Gallery.
+- Manual and automated checks verify that TAKE and USE on a dropped,
+  switched-off Lamp in darkness encounter the Grue before normal effects.
+- Manual routes covered all six GDD baseline demonstration sections.
+- The winning route ended in Victory; separate runs checked terminal
+  defeat and voluntary quitting.
+- Final setup inspection found unique initial placement of physical
+  objects, with shared Door references representing one passage object.
+- DESIGN-RECONCILIATION.MD records architecture differences, newer GDD
+  behavior, and examples of all five required OOP concepts.
+
 ## Final verification still pending
 
-- Place an initially unlocked, closed Door in the actual dungeon.
-- Audit final world placement and the complete GDD baseline scenario.
-- Reconcile the original design with the newer lesson implementation,
-  including abstract-class coverage for the final walkthrough.
+## Final verification still pending
+
+- Commit and push the final integration.
 - Verify fresh clone, restore, build, test, and run.
-- Complete the final documentation review.
-- Record and upload both required videos, review captions,
-  and verify accessible submission links.
+- Record and upload the demo and code-walkthrough videos.
+- Review and correct captions on both videos.
+- Verify all submission links in a signed-out browser.

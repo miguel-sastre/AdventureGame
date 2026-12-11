@@ -22,9 +22,17 @@ public class Program
         "An archive whose shelves hold dust-covered chronicles.",
         false);
 
+    Room sideChamber = new Room(
+"Side Chamber",
+"A small stone chamber beyond the archive, lit by a narrow skylight.");
+
+    archive.Connect(EAST, sideChamber);
+
     entrance.Connect(EAST, gallery);
     gallery.Connect(NORTH, archive);
 
+    Door woodenDoor = new Door("Wooden Door");
+    entrance.AttachDoor(EAST, woodenDoor);
     Room storage = new Room(
         "Storage",
         "A small storeroom with stacked wooden crates.");
@@ -57,6 +65,10 @@ public class Program
         "Lamp",
         "A sturdy oil lamp with a metal switch.");
 
+    Lamp spareLamp = new Lamp(
+ "Spare Lamp",
+ "A backup oil lamp with a metal switch.");
+
     Item ironKey = new Item(
         "Iron Key",
         "A cold iron key with a square bow.");
@@ -85,6 +97,7 @@ public class Program
     gallery.PlaceItem(oldCoin);
     gallery.PlaceItem(copperRing);
     gallery.PlaceItem(lamp);
+    gallery.PlaceItem(spareLamp);
     archive.PlaceItem(brassToken);
     archive.PlaceItem(ironKey);
     storage.PlaceItem(weapon);

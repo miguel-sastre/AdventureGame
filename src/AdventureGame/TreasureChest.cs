@@ -1,33 +1,26 @@
-using System;
-
 namespace AdventureGame;
 
-public class TreasureChest : IOpenable
+public class TreasureChest : OpenableObject
 {
   private readonly Item _requiredKey;
   private Item? _containedTreasure;
 
-  public string Name { get; }
-  public bool IsLocked { get; private set; }
-  public bool IsOpen { get; private set; }
   public Item? ContainedTreasure => _containedTreasure;
 
   public TreasureChest(
       string name,
       Item requiredKey,
       Item treasure)
+      : base(name, true)
   {
-    ArgumentNullException.ThrowIfNull(name);
     ArgumentNullException.ThrowIfNull(requiredKey);
     ArgumentNullException.ThrowIfNull(treasure);
 
-    Name = name;
     _requiredKey = requiredKey;
     _containedTreasure = treasure;
-    IsLocked = true;
   }
 
-  public bool TryOpen(Player player, out string message)
+  public override bool TryOpen(Player player, out string message)
   {
     ArgumentNullException.ThrowIfNull(player);
 
@@ -51,11 +44,12 @@ public class TreasureChest : IOpenable
 
     player.CurrentRoom.PlaceItem(_containedTreasure);
     _containedTreasure = null;
-    IsLocked = false;
-    IsOpen = true;
+
+    CompleteOpening();
 
     message =
-        $"You unlock and open the {Name}. The Treasure is now in {player.CurrentRoom.Name}.";
+        $"You unlock and open the {Name}. " +
+        $"The Treasure is now in {player.CurrentRoom.Name}.";
 
     return true;
   }
