@@ -4,13 +4,18 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Lesson 02 — Items, Take, Drop, and Inventory.
+Lesson 03 — Darkness and Grue.
 
-The player starts in Entrance and can explore Gallery and Archive,
-collect items, carry multiple items, and drop them in another room.
+The player explores interconnected rooms and transfers collectible items
+between rooms and inventory. Archive is now dark.
 
-Taking and dropping transfer the same item object between the room
-and inventory. Dropped items remain in their room after the player leaves.
+Entering Archive displays a darkness warning instead of its description
+and contents. Once there, a correctly structured gameplay command causes
+Grue defeat unless it returns through the actual entry route.
+QUIT is also safe.
+
+Unknown commands and malformed input are rejected without triggering
+the Grue. The Lamp will be introduced in a later lesson.
 
 ## Requirements
 
@@ -42,81 +47,89 @@ The game runs locally in the terminal. No server deployment is required.
 - QUIT
 
 Commands and item matching are case-insensitive.
-Item names may contain multiple words, such as Old Coin.
-Invalid requests produce feedback without changing gameplay state.
+Item names may contain multiple words.
 End-of-input closes the game normally.
 
-## Starting items
+## Starting world
 
-| Room | Items |
-|---|---|
-| Entrance | None |
-| Gallery | Old Coin, Copper Ring |
-| Archive | Brass Token |
+| Room | Lighting | Items |
+|---|---|---|
+| Entrance | Lit | None |
+| Gallery | Lit | Old Coin, Copper Ring |
+| Archive | Dark | Brass Token, concealed by darkness |
 
-## Example route
+## Safe demonstration
 
 Start a fresh game and enter:
 
 ```text
-INVENTORY
 GO EAST
 TAKE OLD COIN
-LOOK
-GO NORTH
-TAKE BRASS TOKEN
 INVENTORY
 DROP OLD COIN
 LOOK
-GO SOUTH
 GO NORTH
-TAKE OLD COIN
-INVENTORY
+LOOK EXTRA
+FLY NORTH
+GO SOUTH
 QUIT
 ```
 
-The final inventory contains Brass Token followed by Old Coin.
-Copper Ring remains in Gallery.
+This demonstrates item transfers, concealed room contents, safe rejection
+of malformed and unknown commands, and retreat through the entry route.
+
+## Grue demonstration
+
+Start another fresh game:
+
+```text
+GO EAST
+GO NORTH
+GO UP
+```
+
+GO UP has valid command structure, even though UP is unsupported.
+The Grue defeats the player before normal direction validation runs.
+
+LOOK, INVENTORY, and item attempts are also unsafe in unlit Archive.
+QUIT and GO SOUTH are safe after entering Archive from Gallery.
 
 ## Project structure
 
 - AdventureGame.sln — solution
-- src/AdventureGame/Room.cs — rooms, connections, and room items
-- src/AdventureGame/Player.cs — location, movement, and inventory transfers
-- src/AdventureGame/Item.cs — collectible item names and descriptions
-- src/AdventureGame/Program.cs — dungeon setup, commands, and display
+- src/AdventureGame/Room.cs — connections, room items, and lighting
+- src/AdventureGame/Player.cs — movement, return direction, and inventory
+- src/AdventureGame/Item.cs — collectible names and descriptions
+- src/AdventureGame/Program.cs — commands, visibility, and Grue checks
 - tests/AdventureGame.Tests — automated tests
-- RTM.MD — requirement progress and verification evidence
+- Lesson03-Exercises.md — command classification and state explanations
+- RTM.MD — requirement progress and evidence
 
 ## Verification
 
-Lesson 1:
-- Movement, room connections, LOOK, invalid input, and quitting checked.
-- Temporary Workshop and mixed movement exercises completed.
+- Lesson 1: movement, connections, input handling, and exercises completed.
+- Lesson 2: inventory transfers, persistence, and transfer exercise completed.
+- Lesson 3 build succeeded and all 35 automated tests passed.
+- Entering Archive concealed its normal description and contents.
+- Safe retreat and quitting in darkness worked.
+- Unknown commands and malformed input were rejected safely.
+- Unsafe movement, DROP, and INVENTORY attempts caused Grue defeat.
+- Debugger inspection before the Grue branch's break confirmed:
+  - Archive contained one item.
+  - That item was Brass Token.
+  - Player inventory contained zero items.
+- The interrupted TAKE therefore did not transfer the token.
 
-Lesson 2:
-- Build succeeded.
-- All 32 automated tests passed, including the Lesson 1 tests.
-- Multiple items could be taken and displayed in inventory.
-- Dropped items persisted after leaving and returning.
-- Invalid requests preserved the current location and item collections.
-- Mixed-case commands and multiword item names worked.
-- Item-transfer exercise completed.
-- Both deliberately broken transfer versions were removed.
-- Correct transfer code was restored and all 32 tests passed again.
-
-The setup instructions still need a separate clean-clone check before
-final submission.
+The setup instructions still need a clean-clone check before final submission.
 
 ## Lesson history
 
-Each completed lesson is committed and preserved on a lesson branch.
+Completed lessons are committed and preserved on lesson branches.
 The main branch is updated with completed checkpoints.
 
 ## Remaining development
 
-Lessons 3–10 add darkness, command objects, a Lamp, Doors and Keys,
+Lessons 4–10 add command objects, Lamp behavior, Doors and Keys,
 Levers, Goblins, Potions, Weapons, and Treasure.
 
-Final GDD demonstration checks, clean-clone verification, and video
-deliverables remain pending.
+Final GDD demonstrations, clean-clone verification, and videos remain pending.
