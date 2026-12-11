@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 01 — Dungeon and Player.
+Lesson 02 — Items, Take, Drop, and Inventory.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -19,16 +19,16 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates Entrance, Gallery, and Archive. Room.Connect creates reciprocal links. Room and connection tests passed. |
-| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays descriptions and exits after movement and LOOK. Manual checks passed. Items and darkness come later. |
+| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays descriptions, exits, and items after movement and LOOK. Manual checks passed. Darkness and other visible objects come later. |
 | AGB-FR-003 | Movement through available exits | PARTIAL | Player.TryMove follows existing room references. Movement tests and manual round trips passed. Door blocking comes later. |
 | AGB-FR-004 | Reject invalid movement | PARTIAL | Missing exits and unsupported directions preserve location. Automated and manual checks passed. Later blockers and darkness remain. |
 | AGB-FR-005 | Dark-room visibility | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-006 | Grue hazard | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-007 | Lamp behavior | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-008 | Room items | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-009 | Take items | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-010 | Inventory | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-011 | Drop items | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-008 | Room items | VERIFIED | Room.Items stores multiple items. ItemTests passed; manual LOOK displayed the starting items. |
+| AGB-FR-009 | Take items | VERIFIED | Player.TryTake transfers the original item from the current room into inventory. Automated and manual checks passed. |
+| AGB-FR-010 | Inventory | VERIFIED | Player.Inventory holds multiple items; ShowInventory displays empty and populated inventories. Automated and manual checks passed. |
+| AGB-FR-011 | Drop items | VERIFIED | Player.TryDrop transfers a carried item into the current room. Drop, travel, and retake checks passed. |
 | AGB-FR-012 | Use items | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-013 | Different item effects | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-014 | Locked objects and initial door states | NOT IMPLEMENTED | Final dungeon needs a locked chest, a locked door, and an unlocked closed door. |
@@ -48,9 +48,9 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-RULE-001 | Unique object location | NOT IMPLEMENTED | Item and object placement comes later. |
-| AGB-RULE-002 | Inventory transfers | NOT IMPLEMENTED | Later lesson. |
-| AGB-RULE-003 | Persistent world state | PARTIAL | Player location and room connections persist across commands. Identity tests and manual movement checks passed. Other world state comes later. |
+| AGB-RULE-001 | Unique object location | PARTIAL | Starting collectibles are placed once. Tests verify transfers preserve one location per item. Unique initial placement is the dungeon designer's responsibility; later objects remain. |
+| AGB-RULE-002 | Inventory transfers | VERIFIED | TAKE and DROP move the original reference between room and inventory. Tests inspect both collections and verify rejected transfers preserve state. |
+| AGB-RULE-003 | Persistent world state | PARTIAL | Location, connections, and item placement persist across commands. Travel and retake checks passed. Doors, creatures, and other later state remain. |
 | AGB-RULE-004 | Capability differences | NOT IMPLEMENTED | Object actions come later. |
 | AGB-RULE-005 | Distinct object behavior | NOT IMPLEMENTED | Later lesson. |
 
@@ -59,10 +59,10 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | Movement, LOOK, QUIT, and rejected input provide feedback. Later commands remain. |
+| AGB-NFR-002 | Clear feedback | PARTIAL | Movement, LOOK, TAKE, DROP, INVENTORY, QUIT, and rejected input provide feedback. Manual checks passed. Later commands remain. |
 | AGB-NFR-003 | Robust input handling | PARTIAL | Input tests passed. Manual checks covered unknown commands, missing and extra arguments, unsupported directions, lowercase input, and end-of-input. Later command grammar remains. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Lesson 1 movement routes were reproduced. Full GDD demonstration scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build and 21 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Lesson 1 movement routes and Lesson 2 take, drop, travel, and retake routes were reproduced. Full GDD demonstration scenarios remain. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build and all 32 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | NOT IMPLEMENTED | Later lesson. |
 
 ## Lesson 1 evidence
@@ -83,3 +83,26 @@ Document, revision 2026.11.30.8.
 
 These results describe local checks completed at Lesson 1.
 They do not claim that later gameplay requirements are finished.
+
+
+## Lesson 2 evidence
+
+- dotnet build: succeeded.
+- dotnet test: 32 passed, 0 failed, including the 21 Lesson 1 cases.
+- ItemTests: distinct item identities, blank-name rejection,
+  original references, duplicate placement rejection, and read-only views.
+- TakeTests: transfers from multiple rooms, selection among matching
+  names, persistent drops, retaking, rejected requests, and live read-only views.
+- Manual checks confirmed empty and populated inventory displays.
+- LOOK displayed items remaining in the current room.
+- Taking and dropping worked with mixed-case, multiword names.
+- Missing items, uncarried items, missing arguments, extra arguments,
+  and unsupported directions produced feedback without changing state.
+- Item-transfer exercise completed:
+  - Skipping the inventory addition made the coin disappear from both collections.
+  - Skipping room removal left the same coin in both collections.
+  - Both transfer lines were restored.
+  - All 32 tests passed after restoration.
+
+These results describe completed local checks.
+Later gameplay requirements and final clean-clone verification remain pending.
