@@ -1,6 +1,5 @@
-﻿using AdventureGame;
-using Xunit;
-using static Program;
+﻿using Xunit;
+using static AdventureGame.Room;
 
 namespace AdventureGame.Tests;
 
@@ -20,11 +19,8 @@ public class RoomTests
             "Archive",
             "An archive whose shelves hold dust-covered chronicles.");
 
-        entrance.East = gallery;
-        gallery.West = entrance;
-
-        gallery.North = archive;
-        archive.South = gallery;
+        entrance.Connect(EAST, gallery);
+        gallery.Connect(NORTH, archive);
 
         return (entrance, gallery, archive);
     }
@@ -40,21 +36,21 @@ public class RoomTests
     }
 
     [Fact]
+    public void CreateDungeon_EntranceEastAndArchiveSouthPointToTheSameGalleryInstance()
+    {
+        var (entrance, gallery, archive) = CreateDungeon();
+
+        Assert.Same(gallery, entrance.East);
+        Assert.Same(gallery, archive.South);
+    }
+
+    [Fact]
     public void CreateDungeon_ConnectsEntranceAndGalleryBothWays()
     {
         var (entrance, gallery, _) = CreateDungeon();
 
-        Assert.Same(gallery, entrance.East);
         Assert.Same(entrance, gallery.West);
-    }
-
-    [Fact]
-    public void CreateDungeon_ConnectsGalleryAndArchiveBothWays()
-    {
-        var (_, gallery, archive) = CreateDungeon();
-
-        Assert.Same(archive, gallery.North);
-        Assert.Same(gallery, archive.South);
+        Assert.Same(gallery, entrance.East);
     }
 
     [Fact]
@@ -67,13 +63,14 @@ public class RoomTests
     }
 
     [Fact]
-    public void PreviewExit_DoesNotChangeGalleryNorthConnection()
+    public void ReadingNeighbor_DoesNotChangeGalleryNorthConnection()
     {
         var (_, gallery, archive) = CreateDungeon();
         Room? originalNorth = gallery.North;
 
-        Program.PreviewExit(gallery, NORTH);
+        string? neighborName = gallery.North?.Name;
 
+        Assert.Equal("Archive", neighborName);
         Assert.Same(archive, originalNorth);
         Assert.Same(originalNorth, gallery.North);
     }
