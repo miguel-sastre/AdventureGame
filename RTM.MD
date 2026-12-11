@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 03 — Darkness and Grue.
+Lesson 04 — Command Refactoring.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -23,7 +23,7 @@ Document, revision 2026.11.30.8.
 | AGB-FR-003 | Movement through available exits | PARTIAL | Player.TryMove follows existing room references. Movement tests and manual round trips passed. Door blocking comes later. |
 | AGB-FR-004 | Reject invalid movement | PARTIAL | Invalid movement in lit rooms preserves location. In darkness, the Grue interrupts unsafe well-formed movement attempts before normal failure feedback. Automated and manual checks passed. Later blockers remain. |
 | AGB-FR-005 | Dark-room visibility | PARTIAL | Room.IsLit identifies ordinary lighting. Archive conceals its normal description and contents. Tests and manual checks passed. Lamp illumination comes later. |
-| AGB-FR-006 | Grue hazard | PARTIAL | Program validates syntax, then checks the hazard before normal execution. Actual entry-route retreat and QUIT are safe. Automated, manual, and debugger checks passed. Lamp exceptions and later commands remain. |
+| AGB-FR-006 | Grue hazard | PARTIAL | Program validates the selected command's arguments, checks the centralized hazard, and only then calls Execute. Retreat and QUIT remain safe. Automated, manual, and debugger checks passed. Lamp exceptions and later commands remain. |
 | AGB-FR-007 | Lamp behavior | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-008 | Room items | VERIFIED | Room.Items stores multiple items. ItemTests passed; manual LOOK displayed the starting items. |
 | AGB-FR-009 | Take items | VERIFIED | Player.TryTake transfers the original item from the current room into inventory. Automated and manual checks passed. |
@@ -59,11 +59,11 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | Current commands report results, malformed input receives feedback, and darkness and Grue defeat are clearly reported. Manual checks passed. Later commands remain. |
-| AGB-NFR-003 | Robust input handling | PARTIAL | Unknown and malformed commands are rejected safely, including in darkness. Well-formed unsafe attempts cause intentional Grue defeat before target validation. Automated and manual checks passed. Later grammar remains. |
+| AGB-NFR-002 | Clear feedback | PARTIAL | Command classes provide normal feedback and interrupted-attempt narration. Manual checks confirmed existing gameplay feedback remains available after refactoring. Later commands remain. |
+| AGB-NFR-003 | Robust input handling | PARTIAL | ICommand implementations validate argument structure. Program rejects unknown commands before checking darkness. Automated and manual checks passed. Later command grammar remains. |
 | AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Movement, inventory, safe retreat, and Grue routes were reproduced. Full-game demonstration scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build and all 35 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
-| AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | DescribeGrueEncounter provides different messages for movement, inventory, taking, dropping, and looking. Narration does not reveal hidden contents or claim a prevented item transfer succeeded. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build and all 39 tests passed after command refactoring. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
 
@@ -133,3 +133,30 @@ Later gameplay requirements and final clean-clone verification remain pending.
 
 These results describe local verification at Lesson 3.
 Lamp behavior, later gameplay, and final clean-clone checks remain pending.
+
+
+## Lesson 4 evidence
+
+- dotnet build: succeeded.
+- dotnet test: 39 passed, 0 failed, including the 35 earlier cases.
+- ICommand defines the shared command contract.
+- GoCommand, LookCommand, TakeCommand, DropCommand, and InventoryCommand
+  implement command-specific validation, execution, and narration.
+- CommandDispatchTests verifies movement and item transfer through
+  ICommand references.
+- Added GrueCommandTests verify interrupted-attempt narration,
+  suppression of normal effects, and safe unknown-command rejection.
+- Manual checks confirmed movement, LOOK, TAKE, DROP, and INVENTORY.
+- Malformed and unknown commands remained safe in darkness.
+- Safe retreat and QUIT worked.
+- Interrupted TAKE ended in Grue defeat without transferring Brass Token.
+- DROP validation exercise completed; the correct words.Length >= 2
+  condition was restored.
+- Interface execution and narration traces completed.
+- Successful and interrupted command paths were checked in the debugger.
+- Hazard-ordering inspection confirmed the interrupted token stayed in
+  Archive and did not enter inventory.
+- All 39 tests passed after completing the exercises.
+
+Lesson 4 reorganizes command handling while preserving existing gameplay.
+Later features and final clean-clone verification remain pending.

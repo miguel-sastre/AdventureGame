@@ -4,18 +4,15 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Lesson 03 — Darkness and Grue.
+Lesson 04 — Command Refactoring.
 
-The player explores interconnected rooms and transfers collectible items
-between rooms and inventory. Archive is now dark.
+The game supports movement, inventory transfers, darkness, and the Grue.
+Gameplay commands now use separate classes implementing ICommand.
 
-Entering Archive displays a darkness warning instead of its description
-and contents. Once there, a correctly structured gameplay command causes
-Grue defeat unless it returns through the actual entry route.
-QUIT is also safe.
+Program selects a command, validates its arguments, checks the Grue
+hazard, and then calls the command's Execute method.
 
-Unknown commands and malformed input are rejected without triggering
-the Grue. The Lamp will be introduced in a later lesson.
+QUIT remains in Program because it ends the game session.
 
 ## Requirements
 
@@ -58,11 +55,23 @@ End-of-input closes the game normally.
 | Gallery | Lit | Old Coin, Copper Ring |
 | Archive | Dark | Brass Token, concealed by darkness |
 
+## Darkness rules
+
+Entering Archive displays a darkness warning without revealing its
+normal description or contents.
+
+A well-formed gameplay command begun in darkness causes Grue defeat
+unless it follows the actual entry route back. QUIT is also safe.
+
+Unknown commands and malformed input are rejected safely.
+The Lamp has not been implemented yet.
+
 ## Safe demonstration
 
 Start a fresh game and enter:
 
 ```text
+INVENTORY
 GO EAST
 TAKE OLD COIN
 INVENTORY
@@ -75,8 +84,8 @@ GO SOUTH
 QUIT
 ```
 
-This demonstrates item transfers, concealed room contents, safe rejection
-of malformed and unknown commands, and retreat through the entry route.
+This demonstrates inventory transfers, dark-room visibility,
+safe rejection of invalid input, and safe retreat.
 
 ## Grue demonstration
 
@@ -85,42 +94,54 @@ Start another fresh game:
 ```text
 GO EAST
 GO NORTH
-GO UP
+TAKE BRASS TOKEN
 ```
 
-GO UP has valid command structure, even though UP is unsupported.
-The Grue defeats the player before normal direction validation runs.
-
-LOOK, INVENTORY, and item attempts are also unsafe in unlit Archive.
-QUIT and GO SOUTH are safe after entering Archive from Gallery.
+The Grue interrupts the TAKE command before the token is transferred.
 
 ## Project structure
 
 - AdventureGame.sln — solution
-- src/AdventureGame/Room.cs — connections, room items, and lighting
-- src/AdventureGame/Player.cs — movement, return direction, and inventory
-- src/AdventureGame/Item.cs — collectible names and descriptions
-- src/AdventureGame/Program.cs — commands, visibility, and Grue checks
+- Room.cs — connections, room items, and lighting
+- Player.cs — movement, return direction, and inventory transfers
+- Item.cs — collectible names and descriptions
+- ICommand.cs — shared gameplay-command contract
+- GoCommand.cs — movement command
+- LookCommand.cs — room inspection command
+- TakeCommand.cs — item collection command
+- DropCommand.cs — item dropping command
+- InventoryCommand.cs — inventory display command
+- Program.cs — setup, input, command selection, hazard checks, and quitting
 - tests/AdventureGame.Tests — automated tests
-- Lesson03-Exercises.md — command classification and state explanations
-- RTM.MD — requirement progress and evidence
+- Lesson03-Exercises.md — Lesson 3 exercise notes
+- RTM.MD — requirement progress and verification evidence
+
+Game source files are in src/AdventureGame.
+
+## OOP demonstrated in Lesson 4
+
+Each command class implements ICommand.
+
+Program stores the commands as ICommand references. Calling
+selected.Execute(player, target) runs the selected object's implementation.
+This demonstrates interface-based polymorphism.
+
+Player and Room continue to control their own state changes.
 
 ## Verification
 
-- Lesson 1: movement, connections, input handling, and exercises completed.
-- Lesson 2: inventory transfers, persistence, and transfer exercise completed.
-- Lesson 3 build succeeded and all 35 automated tests passed.
-- Entering Archive concealed its normal description and contents.
-- Safe retreat and quitting in darkness worked.
-- Unknown commands and malformed input were rejected safely.
-- Unsafe movement, DROP, and INVENTORY attempts caused Grue defeat.
-- Debugger inspection before the Grue branch's break confirmed:
-  - Archive contained one item.
-  - That item was Brass Token.
-  - Player inventory contained zero items.
-- The interrupted TAKE therefore did not transfer the token.
+- Build succeeded.
+- All 39 automated tests passed.
+- Earlier movement, inventory, darkness, and Grue tests still passed.
+- Manual checks confirmed all five gameplay commands work.
+- Malformed and unknown commands remained safe in darkness.
+- Safe retreat and QUIT worked.
+- Interrupted TAKE produced Grue narration without a successful transfer.
+- Lesson 4 exercises completed: DROP validation repair, interface
+  execution and narration traces, and hazard-ordering debugger checks.
+- Correct DROP validation was restored before the final passing test run.
 
-The setup instructions still need a clean-clone check before final submission.
+A separate clean-clone check remains pending before final submission.
 
 ## Lesson history
 
@@ -129,7 +150,7 @@ The main branch is updated with completed checkpoints.
 
 ## Remaining development
 
-Lessons 4–10 add command objects, Lamp behavior, Doors and Keys,
-Levers, Goblins, Potions, Weapons, and Treasure.
+Lessons 5–10 add Lamp behavior, Doors and Keys, Levers, Goblins,
+Potions, Weapons, and Treasure.
 
 Final GDD demonstrations, clean-clone verification, and videos remain pending.
