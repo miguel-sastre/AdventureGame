@@ -37,8 +37,13 @@ public class Program
         "Brass Token",
         "A square brass token etched with a small tower.");
 
+    Lamp lamp = new Lamp(
+        "Lamp",
+        "A sturdy oil lamp with a metal switch.");
+
     gallery.PlaceItem(oldCoin);
     gallery.PlaceItem(copperRing);
+    gallery.PlaceItem(lamp);
     archive.PlaceItem(brassToken);
 
     Player player = new Player(entrance);
@@ -49,14 +54,16 @@ public class Program
             new LookCommand(),
             new TakeCommand(),
             new DropCommand(),
-            new InventoryCommand()
+            new InventoryCommand(),
+            new UseCommand()
     };
 
-    Console.WriteLine("Adventure Game — Command Refactoring Lab");
+    Console.WriteLine("Adventure Game — Inheritance and Lamp Lab");
     Console.WriteLine(
-        $"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, {DROP} <item name>, {INVENTORY}, {QUIT}.");
+        $"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
+        $"{DROP} <item name>, {USE} <item name>, {INVENTORY}, {QUIT}.");
 
-    ShowRoom(player.CurrentRoom);
+    ShowRoom(player);
 
     while (true)
     {
@@ -68,7 +75,8 @@ public class Program
       {
         Console.WriteLine(
             $"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-            $"{DROP} <item name>, {INVENTORY}, or {QUIT}.");
+            $"{DROP} <item name>, {USE} <item name>, " +
+            $"{INVENTORY}, or {QUIT}.");
         continue;
       }
 
@@ -101,7 +109,7 @@ public class Program
         Console.WriteLine(
             $"Unknown command. Use {GO} <direction>, {LOOK}, " +
             $"{TAKE} <item name>, {DROP} <item name>, " +
-            $"{INVENTORY}, or {QUIT}.");
+            $"{USE} <item name>, {INVENTORY}, or {QUIT}.");
         continue;
       }
 
@@ -111,15 +119,23 @@ public class Program
         continue;
       }
 
-      bool safeRetreat =
-          verb == GO && target == player.ReturnDirection;
-
-      if (!player.CurrentRoom.IsLit && !safeRetreat)
+      if (!HasLight(player))
       {
-        Console.WriteLine(selected.DescribeInterruptedAttempt());
-        Console.WriteLine(
-            "A Grue devours you. You have been defeated.");
-        break;
+        bool safeRetreat =
+            verb == GO && target == player.ReturnDirection;
+
+        bool safeLampReactivation =
+            verb == USE &&
+            player.FindItem(target) is Lamp carriedLamp &&
+            !carriedLamp.IsOn;
+
+        if (!safeRetreat && !safeLampReactivation)
+        {
+          Console.WriteLine(selected.DescribeInterruptedAttempt());
+          Console.WriteLine(
+              "A Grue devours you. You have been defeated.");
+          break;
+        }
       }
 
       selected.Execute(player, target);
@@ -146,14 +162,25 @@ public class Program
     return input?.Trim().ToUpperInvariant() ?? QUIT;
   }
 
-  public static void ShowRoom(Room room)
+  public static bool HasLight(Player player)
   {
-    if (!room.IsLit)
+    Room room = player.CurrentRoom;
+
+    return room.IsLit ||
+        player.Inventory.OfType<Lamp>().Any(lamp => lamp.IsOn) ||
+        room.Items.OfType<Lamp>().Any(lamp => lamp.IsOn);
+  }
+
+  public static void ShowRoom(Player player)
+  {
+    if (!HasLight(player))
     {
       Console.WriteLine(
           "It is dark. You cannot see the room or its contents.");
       return;
     }
+
+    Room room = player.CurrentRoom;
 
     Console.WriteLine($"{room.Name}: {room.Description}");
     Console.WriteLine($"  {NORTH}: {room.North?.Name ?? "(none)"}");
@@ -164,14 +191,15 @@ public class Program
     if (room.Items.Count == 0)
     {
       Console.WriteLine("  Items: (none)");
-      return;
     }
+    else
+    {
+      string itemList = string.Join(
+          ", ",
+          room.Items.Select(item => item.Name));
 
-    string itemList = string.Join(
-        ", ",
-        room.Items.Select(item => item.Name));
-
-    Console.WriteLine($"  Items: {itemList}");
+      Console.WriteLine($"  Items: {itemList}");
+    }
   }
 
   public static void ShowInventory(Player player)

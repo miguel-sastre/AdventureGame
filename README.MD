@@ -4,15 +4,14 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Lesson 04 — Command Refactoring.
+Lesson 05 — Lamp.
 
 The game supports movement, inventory transfers, darkness, and the Grue.
-Gameplay commands now use separate classes implementing ICommand.
+A collectible Lamp now provides light while switched on, whether carried
+or dropped in the player's current room.
 
-Program selects a command, validates its arguments, checks the Grue
-hazard, and then calls the command's Execute method.
-
-QUIT remains in Program because it ends the game session.
+Lamp inherits Item. UseCommand implements ICommand and toggles a Lamp
+only after selecting it from the player's inventory.
 
 ## Requirements
 
@@ -40,6 +39,7 @@ The game runs locally in the terminal. No server deployment is required.
 - LOOK
 - TAKE <item name>
 - DROP <item name>
+- USE <item name>
 - INVENTORY
 - QUIT
 
@@ -49,97 +49,106 @@ End-of-input closes the game normally.
 
 ## Starting world
 
-| Room | Lighting | Items |
+| Room | Normal lighting | Items |
 |---|---|---|
 | Entrance | Lit | None |
-| Gallery | Lit | Old Coin, Copper Ring |
-| Archive | Dark | Brass Token, concealed by darkness |
+| Gallery | Lit | Old Coin, Copper Ring, Lamp |
+| Archive | Dark | Brass Token |
 
-## Darkness rules
+The Lamp starts switched off.
 
-Entering Archive displays a darkness warning without revealing its
-normal description or contents.
+## Lamp and darkness rules
 
-A well-formed gameplay command begun in darkness causes Grue defeat
-unless it follows the actual entry route back. QUIT is also safe.
+- USE LAMP requires the Lamp to be carried.
+- USE LAMP switches it on or off.
+- An active Lamp illuminates its own room, including when dropped.
+- A Lamp in another room does not provide light.
+- TAKE and DROP preserve the Lamp's switch state.
+- Turning on the Lamp does not automatically display the room; use LOOK.
+- Turning off the only light source completes normally.
+- The next command is evaluated using the resulting darkness.
 
-Unknown commands and malformed input are rejected safely.
-The Lamp has not been implemented yet.
+In unlit darkness, safe actions are returning through the actual entry
+route, switching on a carried Lamp, and QUIT.
 
-## Safe demonstration
+Other well-formed gameplay attempts cause Grue defeat before their normal
+effects. Unknown commands and malformed input are rejected safely.
+
+## Lamp demonstration
 
 Start a fresh game and enter:
 
 ```text
-INVENTORY
 GO EAST
-TAKE OLD COIN
-INVENTORY
-DROP OLD COIN
-LOOK
+USE LAMP
+TAKE LAMP
+USE LAMP
 GO NORTH
-LOOK EXTRA
-FLY NORTH
+USE LAMP
+USE LAMP
+LOOK
+DROP LAMP
+LOOK
+USE LAMP
+TAKE LAMP
 GO SOUTH
 QUIT
 ```
 
-This demonstrates inventory transfers, dark-room visibility,
-safe rejection of invalid input, and safe retreat.
+The initial USE fails because the Lamp is not carried.
+The active Lamp reveals Archive. Switching it off and back on is safe.
+Dropping it while active preserves illumination.
+Using the dropped Lamp fails normally; taking it succeeds.
 
 ## Grue demonstration
 
-Start another fresh game:
+Start a fresh game:
 
 ```text
 GO EAST
 GO NORTH
-TAKE BRASS TOKEN
+USE LAMP
 ```
 
-The Grue interrupts the TAKE command before the token is transferred.
+The Lamp remains in Gallery, so the attempted USE does not qualify
+for safe reactivation. The Grue defeats the player before normal lookup.
 
 ## Project structure
 
-- AdventureGame.sln — solution
-- Room.cs — connections, room items, and lighting
-- Player.cs — movement, return direction, and inventory transfers
+Game source files are in src/AdventureGame:
+
+- Room.cs — connections, room items, and normal lighting
+- Player.cs — movement, return direction, and inventory operations
 - Item.cs — collectible names and descriptions
+- Lamp.cs — specialized Item with switch state
 - ICommand.cs — shared gameplay-command contract
-- GoCommand.cs — movement command
-- LookCommand.cs — room inspection command
-- TakeCommand.cs — item collection command
-- DropCommand.cs — item dropping command
-- InventoryCommand.cs — inventory display command
-- Program.cs — setup, input, command selection, hazard checks, and quitting
+- GoCommand.cs, LookCommand.cs, TakeCommand.cs, DropCommand.cs,
+  InventoryCommand.cs, UseCommand.cs — command implementations
+- Program.cs — setup, input, dispatch, illumination, and hazard checks
+
+Other project files:
+
+- AdventureGame.sln — solution
 - tests/AdventureGame.Tests — automated tests
-- Lesson03-Exercises.md — Lesson 3 exercise notes
-- RTM.MD — requirement progress and verification evidence
-
-Game source files are in src/AdventureGame.
-
-## OOP demonstrated in Lesson 4
-
-Each command class implements ICommand.
-
-Program stores the commands as ICommand references. Calling
-selected.Execute(player, target) runs the selected object's implementation.
-This demonstrates interface-based polymorphism.
-
-Player and Room continue to control their own state changes.
+- Lesson03-Exercises.md — Lesson 3 notes
+- Lesson05-Exercises.md — Lesson 5 notes
+- RTM.MD — requirement progress and evidence
 
 ## Verification
 
 - Build succeeded.
-- All 39 automated tests passed.
-- Earlier movement, inventory, darkness, and Grue tests still passed.
-- Manual checks confirmed all five gameplay commands work.
-- Malformed and unknown commands remained safe in darkness.
-- Safe retreat and QUIT worked.
-- Interrupted TAKE produced Grue narration without a successful transfer.
-- Lesson 4 exercises completed: DROP validation repair, interface
-  execution and narration traces, and hazard-ordering debugger checks.
-- Correct DROP validation was restored before the final passing test run.
+- All 48 automated tests passed, including earlier lesson tests.
+- Lamp tests checked inheritance, identity, switch state, possession,
+  room illumination, multiple lights, and interface-based USE.
+- Command tests checked safe reactivation, explicit LOOK, active DROP,
+  recovery, uncarried USE, malformed USE, and safe retreat.
+- Manual checks confirmed the Lamp demonstration above.
+- An active Lamp left in Gallery did not illuminate Archive.
+- Turning off the Lamp completed safely; a subsequent LOOK caused defeat.
+- USE OLD COIN and USE LAMP without carrying them caused Grue defeat
+  in unlit Archive.
+- Lesson 5 exercise notes cover transfers, unsafe USE ordering,
+  and light-loss timing.
 
 A separate clean-clone check remains pending before final submission.
 
@@ -150,7 +159,7 @@ The main branch is updated with completed checkpoints.
 
 ## Remaining development
 
-Lessons 5–10 add Lamp behavior, Doors and Keys, Levers, Goblins,
-Potions, Weapons, and Treasure.
+Lessons 6–10 add Doors and Keys, Levers, Goblins, Potions, Weapons,
+and Treasure.
 
 Final GDD demonstrations, clean-clone verification, and videos remain pending.

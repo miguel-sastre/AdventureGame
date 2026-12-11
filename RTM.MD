@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 04 — Command Refactoring.
+Lesson 05 — Lamp.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -22,15 +22,15 @@ Document, revision 2026.11.30.8.
 | AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays lit-room descriptions, exits, and items while concealing dark-room details. Manual checks passed. Later visible objects remain. |
 | AGB-FR-003 | Movement through available exits | PARTIAL | Player.TryMove follows existing room references. Movement tests and manual round trips passed. Door blocking comes later. |
 | AGB-FR-004 | Reject invalid movement | PARTIAL | Invalid movement in lit rooms preserves location. In darkness, the Grue interrupts unsafe well-formed movement attempts before normal failure feedback. Automated and manual checks passed. Later blockers remain. |
-| AGB-FR-005 | Dark-room visibility | PARTIAL | Room.IsLit identifies ordinary lighting. Archive conceals its normal description and contents. Tests and manual checks passed. Lamp illumination comes later. |
-| AGB-FR-006 | Grue hazard | PARTIAL | Program validates the selected command's arguments, checks the centralized hazard, and only then calls Execute. Retreat and QUIT remain safe. Automated, manual, and debugger checks passed. Lamp exceptions and later commands remain. |
-| AGB-FR-007 | Lamp behavior | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-005 | Dark-room visibility | VERIFIED | HasLight checks normal room lighting and active Lamps carried or placed in the current room. ShowRoom conceals unlit contents. Automated and manual checks passed, including a Lamp in another room providing no light. |
+| AGB-FR-006 | Grue hazard | PARTIAL | Syntax validation precedes the centralized illumination check. Safe retreat, QUIT, and carried switched-off Lamp reactivation are supported. Automated and manual checks passed. Later commands and targeted USE grammar remain. |
+| AGB-FR-007 | Lamp behavior | VERIFIED | Lamp.Toggle changes switch state through inventory-validated UseCommand. Carried and dropped active Lamps illuminate their room. Transfers preserve state; activation requires LOOK for redisplay. Automated and manual checks passed. |
 | AGB-FR-008 | Room items | VERIFIED | Room.Items stores multiple items. ItemTests passed; manual LOOK displayed the starting items. |
 | AGB-FR-009 | Take items | VERIFIED | Player.TryTake transfers the original item from the current room into inventory. Automated and manual checks passed. |
 | AGB-FR-010 | Inventory | VERIFIED | Player.Inventory holds multiple items; ShowInventory displays empty and populated inventories. Automated and manual checks passed. |
 | AGB-FR-011 | Drop items | VERIFIED | Player.TryDrop transfers a carried item into the current room. Drop, travel, and retake checks passed. |
-| AGB-FR-012 | Use items | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-013 | Different item effects | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-012 | Use items | PARTIAL | UseCommand selects carried items and supports Lamp toggling. Uncarried and unsupported items receive normal failure feedback when illuminated. Potion and Weapon behavior comes later. |
+| AGB-FR-013 | Different item effects | PARTIAL | Lamp has a switch effect while ordinary Items reject USE. Potion, Weapon, and targeted-use behavior come later. |
 | AGB-FR-014 | Locked objects and initial door states | NOT IMPLEMENTED | Final dungeon needs a locked chest, a locked door, and an unlocked closed door. |
 | AGB-FR-015 | Compatible keys | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-016 | Openable objects | NOT IMPLEMENTED | Later lesson. |
@@ -59,10 +59,10 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | Command classes provide normal feedback and interrupted-attempt narration. Manual checks confirmed existing gameplay feedback remains available after refactoring. Later commands remain. |
-| AGB-NFR-003 | Robust input handling | PARTIAL | ICommand implementations validate argument structure. Program rejects unknown commands before checking darkness. Automated and manual checks passed. Later command grammar remains. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Movement, inventory, safe retreat, and Grue routes were reproduced. Full-game demonstration scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build and all 39 tests passed after command refactoring. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-002 | Clear feedback | PARTIAL | USE reports switch changes, light loss, missing carried items, and unsupported use. Command narration and existing feedback remain. Automated and manual checks passed. Later commands remain. |
+| AGB-NFR-003 | Robust input handling | PARTIAL | USE requires an item name. Malformed USE is rejected safely; well-formed unsafe USE in darkness triggers the Grue before normal item lookup. Tests passed. Targeted USE grammar and later commands remain. |
+| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Movement, transfers, safe retreat, Grue defeat, Lamp reactivation, active DROP, and recovery routes were reproduced. Full-game scenarios remain. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build and all 48 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -160,3 +160,33 @@ Lamp behavior, later gameplay, and final clean-clone checks remain pending.
 
 Lesson 4 reorganizes command handling while preserving existing gameplay.
 Later features and final clean-clone verification remain pending.
+
+
+## Lesson 5 evidence
+
+- dotnet build: succeeded.
+- dotnet test: 48 passed, 0 failed, including the 39 earlier cases.
+- Lamp inherits Item and adds privately controlled switch state.
+- Player.FindItem searches carried items by name without changing state.
+- UseCommand implements ICommand and selects from inventory before
+  normal Lamp use.
+- Program.HasLight derives illumination from normal room lighting,
+  active carried Lamps, and active Lamps in the current room.
+- ShowRoom now receives Player so display uses actual illumination.
+- LampTests checks identity, switch-state preservation, possession,
+  active dropped illumination, multiple lights, and USE dispatch.
+- GrueCommandTests checks reactivation without automatic redisplay,
+  active DROP and recovery, uncarried USE, malformed USE, and retreat.
+- Manual checks confirmed safe reactivation followed by explicit LOOK.
+- Dropping an active Lamp kept Archive illuminated.
+- Using the dropped Lamp failed normally; taking it succeeded.
+- An active Lamp left in Gallery did not illuminate Archive.
+- Turning off the only Lamp completed normally; a subsequent LOOK
+  caused Grue defeat.
+- USE OLD COIN and USE LAMP without carrying them caused Grue defeat
+  in unlit Archive before ordinary possession failure feedback.
+- Lesson05-Exercises.md records Lamp transfer states, reference
+  diagrams, unsafe USE ordering, and light-loss timing.
+
+These results describe local verification at Lesson 5.
+Later gameplay features and final clean-clone checks remain pending.
