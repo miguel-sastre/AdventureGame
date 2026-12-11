@@ -4,18 +4,20 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Lesson 07 — Levers and World-State.
+Lesson 08 — Goblins.
 
 The game supports movement, inventory, darkness, the Lamp, the Grue,
-doors, keys, and Lever interaction.
+doors, keys, Lever interaction, and Goblin encounters.
 
 The Iron Door controls the passage between Gallery and Storage.
-Its compatible Iron Key is in Archive. Both sides reference the same
-Door object, and opening it does not consume the key.
+Its compatible Iron Key is in Archive. Opening retains the key.
 
-A Lever in Storage opens a passage to Workshop. Workshop exists from
-the start but is disconnected until activation. Repeated interaction
-leaves the passage unchanged.
+The Lever in Storage connects Storage NORTH to Workshop SOUTH.
+Repeated interaction leaves the passage unchanged.
+
+Workshop contains a Goblin guarding EAST toward Inner Hall.
+The first guarded attempt wounds the player without moving them.
+Another guarded attempt while wounded causes defeat.
 
 ## Requirements
 
@@ -55,25 +57,27 @@ End-of-input closes the game normally.
 
 ## Starting world
 
-| Room | Normal lighting | Items |
-|---|---|---|
-| Entrance | Lit | None |
-| Gallery | Lit | Old Coin, Copper Ring, Lamp |
-| Archive | Dark | Brass Token, Iron Key |
-| Storage | Lit | None |
-| Workshop | Lit | None |
+| Room | Normal lighting | Items | Mechanisms or creatures |
+|---|---|---|---|
+| Entrance | Lit | None | None |
+| Gallery | Lit | Old Coin, Copper Ring, Lamp | Iron Door on EAST passage |
+| Archive | Dark | Brass Token, Iron Key | None |
+| Storage | Lit | None | Shared Iron Door on WEST passage; Lever |
+| Workshop | Lit | None | Goblin guarding EAST |
+| Inner Hall | Lit | None | None |
 
 Initial connections:
 
 - Entrance EAST connects to Gallery WEST.
 - Gallery NORTH connects to Archive SOUTH.
 - Gallery EAST connects to Storage WEST through the Iron Door.
-- Workshop starts disconnected.
+- Workshop EAST connects to Inner Hall WEST.
+- Storage and Workshop are initially disconnected.
+
+Activating the Lever connects Storage NORTH to Workshop SOUTH.
 
 The Lamp starts off. The Iron Door starts locked and closed.
-
-Storage contains a noncollectible Lever in its separate Levers collection.
-Activating it connects Storage NORTH to Workshop SOUTH.
+The player starts Healthy.
 
 ## Lamp and darkness
 
@@ -85,62 +89,72 @@ switching on a carried Lamp, and QUIT.
 
 Other well-formed gameplay attempts cause Grue defeat before their normal
 effects. Unknown commands and malformed input are rejected safely.
-This also applies to INTERACT: a missing target is rejected safely,
-but a well-formed unsafe attempt is interrupted before target lookup.
 
-## Door and Lever demonstration
+## Goblin behavior
+
+The Goblin attacks only when the player attempts Workshop EAST.
+Entering Workshop, LOOK, INVENTORY, and leaving SOUTH do not trigger it.
+
+Player health has three states: Healthy, Wounded, and Defeated.
+A guarded attempt changes Healthy to Wounded or Wounded to Defeated.
+Blocked attempts preserve CurrentRoom and ReturnDirection.
+
+A wounded player can continue ordinary actions and leave through
+unguarded exits. Both Grue defeat and Goblin defeat end the game.
+
+Defeating the Goblin with a Weapon is added in Lesson 9.
+Inner Hall is therefore blocked by the Goblin at this checkpoint.
+
+## Demonstration route
 
 Start a fresh game and enter:
 
 ```text
 GO EAST
-GO EAST
-OPEN IRON DOOR
 TAKE LAMP
 USE LAMP
 GO NORTH
 TAKE IRON KEY
 GO SOUTH
 OPEN IRON DOOR
+GO EAST
+INTERACT LEVER
+GO NORTH
+LOOK
 INVENTORY
 GO EAST
-GO NORTH
-TAKE LEVER
-INTERACT LEVER
 LOOK
-GO NORTH
+INVENTORY
 GO SOUTH
-INTERACT LEVER
-GO WEST
-OPEN IRON DOOR
 QUIT
 ```
 
-The closed door initially blocks movement, and opening without its key
-fails. After collecting Iron Key, opening succeeds and the key remains
-carried.
+The route uses the Lamp to retrieve Iron Key, opens Iron Door,
+activates the Lever, and enters Workshop.
 
-Storage initially has no northern exit. TAKE LEVER fails because the
-Lever is not an Item. INTERACT LEVER connects the existing Storage and
-Workshop objects in both directions.
+LOOK shows the Goblin. LOOK and INVENTORY do not trigger an attack.
+GO EAST wounds the player and leaves them in Workshop.
+The player can still inspect the room and inventory, retreat SOUTH,
+and quit normally.
 
-LOOK shows the new exit and activated mechanism. The player can travel
-to Workshop and return. Repeated interaction changes nothing.
-The Iron Door remains open.
+For the fatal scenario, start a fresh game, follow the same route
+to Workshop, and enter GO EAST twice. The second attack ends play.
 
 ## Project structure
 
 Game source files are in src/AdventureGame:
 
-- Room.cs — connections, items, lighting, doors, and Lever collections
-- Player.cs — movement, return direction, and inventory operations
+- Room.cs — connections, items, lighting, doors, Levers, and Goblins
+- Player.cs — movement, inventory, and controlled health changes
+- PlayerHealth.cs — Healthy, Wounded, and Defeated states
 - Item.cs — collectible names and descriptions
 - Lamp.cs — specialized Item with switch state
 - Door.cs — locked/open state and compatible-key checks
 - Lever.cs — guarded passage activation using existing Room references
+- Goblin.cs — registered guard behavior for one exit
 - ICommand.cs — shared gameplay-command contract
 - Command classes — GO, LOOK, TAKE, DROP, INVENTORY, USE, OPEN, and INTERACT
-- Program.cs — setup, input, dispatch, visibility, and hazard checks
+- Program.cs — setup, input, dispatch, visibility, hazards, and termination
 
 Other files:
 
@@ -149,26 +163,27 @@ Other files:
 - Lesson03-Exercises.md — Lesson 3 notes
 - Lesson05-Exercises.md — Lesson 5 notes
 - Lesson06-Exercises.md — Lesson 6 notes
-- Lesson07-Exercises.md — Lesson 7 diagrams, explanations, and checks
+- Lesson07-Exercises.md — Lesson 7 notes
+- Lesson08-Exercises.md — Lesson 8 state tables and explanations
 - RTM.MD — requirement progress and evidence
 
 ## Verification
 
 - Local build succeeded.
-- All 67 automated tests passed.
-- Lever tests checked original Room identities, reciprocal connections,
-  repeated activation, remote placement, multiple mechanisms,
-  guarded placement, command grammar, and display.
-- An occupied-exit test confirmed rejected activation preserves the
-  existing connection and does not falsely report activation.
-- Console tests checked the complete Lever route and Grue precedence.
-- The manual Lever route and all six exercise cases matched expectations.
-- Earlier movement, inventory, Lamp, darkness, and Door tests still pass.
-- Lesson 7 exercises are recorded in Lesson07-Exercises.md.
+- All 78 automated tests passed.
+- Goblin tests checked health transitions, blocked movement,
+  unchanged return direction, wounded retreat, registration,
+  placement validation, multiple guards, and hidden-room display.
+- Console tests checked fatal termination, safe retreat,
+  and LOOK and INVENTORY without attacks.
+- Both manual Goblin routes passed.
+- LOOK and INVENTORY also worked after the player became wounded.
+- The focused guarded-movement test passed again for the exercises.
+- Earlier movement, inventory, Lamp, Grue, Door, and Lever tests still pass.
+- Lesson 8 exercises are recorded in Lesson08-Exercises.md.
 
 The unlocked Wooden Door exists in tests only. An initially unlocked,
-closed door still needs to be placed in the actual dungeon to complete
-that final GDD requirement.
+closed door still needs to be placed in the actual dungeon.
 
 A clean-clone check remains pending before final submission.
 
@@ -179,7 +194,11 @@ The main branch is updated with completed checkpoints.
 
 ## Remaining development
 
-Lessons 8–10 add Goblins, Potions, Weapons, and Treasure.
+Lessons 9–10 add Potions, Weapons, Treasure Chests, and victory.
+
+Before the final walkthrough, reconcile differences between the original
+solution design and the newer lesson implementation, including abstract
+classes and the final OOP examples.
 
 Final GDD demonstrations, an initially unlocked dungeon door,
 clean-clone verification, and videos remain pending.

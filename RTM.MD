@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 07 — Levers and World-State.
+Lesson 08 — Goblins.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -18,10 +18,10 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates Entrance, Gallery, Archive, Storage, and Workshop. Lever activation connects the original Storage and Workshop objects reciprocally. Identity tests and the manual round trip passed. |
-| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays visible descriptions, exits, items, door states, and local Lever states after its illumination check. Display tests and manual LOOK passed. Later visible objects remain. |
-| AGB-FR-003 | Movement through available exits | VERIFIED | Player.TryMove follows existing exits and rejects closed doors before changing location. Door movement tests and the manual round trip passed. |
-| AGB-FR-004 | Reject invalid movement | PARTIAL | Unsupported directions, missing exits, and closed doors preserve location and return direction. Darkness may interrupt first. Tests passed. Goblin blocking comes later. |
+| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates six rooms, including Inner Hall east of Workshop. Lever activation connects Storage and Workshop. Connection tests and manual routes passed. |
+| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays visible descriptions, exits, items, doors, Levers, and Goblins after checking illumination. Display tests and manual LOOK passed. Treasure Chest display comes later. |
+| AGB-FR-003 | Movement through available exits | VERIFIED | Player.TryMove checks direction, neighbor, Door, and registered Goblin before updating location. Unguarded movement and wounded retreat passed automated and manual checks. |
+| AGB-FR-004 | Reject invalid movement | VERIFIED | Unsupported directions, missing exits, closed doors, and Goblin blocking preserve location and return direction. Goblin attacks may change health despite movement failure. Automated and manual checks passed. |
 | AGB-FR-005 | Dark-room visibility | VERIFIED | HasLight checks normal room lighting and active Lamps carried or placed in the current room. ShowRoom conceals unlit contents. Automated and manual checks passed, including a Lamp in another room providing no light. |
 | AGB-FR-006 | Grue hazard | PARTIAL | Syntax validation precedes the centralized illumination check. Safe retreat, QUIT, and carried switched-off Lamp reactivation are supported. Automated and manual checks passed. Later commands and targeted USE grammar remain. |
 | AGB-FR-007 | Lamp behavior | VERIFIED | Lamp.Toggle changes switch state through inventory-validated UseCommand. Carried and dropped active Lamps illuminate their room. Transfers preserve state; activation requires LOOK for redisplay. Automated and manual checks passed. |
@@ -35,13 +35,13 @@ Document, revision 2026.11.30.8.
 | AGB-FR-015 | Compatible keys | PARTIAL | Door.TryOpen checks exact carried-key identity and retains the key after opening. Wrong-key and correct-key tests passed. Chest support comes later. |
 | AGB-FR-016 | Openable objects | PARTIAL | OPEN supports doors. Unlocked closed doors open; repeated opening reports no change. Tests passed. Treasure Chest support comes later. |
 | AGB-FR-017 | Lever interaction | VERIFIED | InteractCommand selects a local Lever. Activation creates Storage NORTH and Workshop SOUTH once through Room.Connect. Repeated interaction leaves connections unchanged. Automated tests, the manual route, and exercise checks passed. |
-| AGB-FR-018 | Room creatures | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-019 | Different creature behavior | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-020 | Goblin consequences | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-018 | Room creatures | VERIFIED | Room exposes a read-only Goblins collection with guarded placement and name/direction lookup. Tests cover empty rooms, multiple distinct guards, invalid placement, and concealed creatures in darkness. |
+| AGB-FR-019 | Different creature behavior | PARTIAL | Goblin responds only to its guarded exit, while Grue interrupts unsafe commands in darkness. Registration prevents unplaced Goblins from attacking. Defeating and disabling Goblins comes with Weapon behavior in Lesson 9. |
+| AGB-FR-020 | Goblin consequences | VERIFIED | A Healthy player attempting the guarded exit becomes Wounded without moving. A Wounded player attempting it is Defeated. Tests and separate manual runs confirmed both outcomes and safe retreat. |
 | AGB-FR-021 | Locked treasure chest | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-022 | Treasure access | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-023 | Victory | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-024 | Defeat | PARTIAL | Grue defeat ends the command loop before the attempted action executes. Automated and manual checks passed. Shared health states and Goblin defeat come later. |
+| AGB-FR-024 | Defeat | VERIFIED | Grue calls Player.Defeat; repeated Goblin attacks reach PlayerHealth.Defeated. Program ends the loop through IsDefeated. Tests verify terminal health, suppressed normal movement feedback after fatal attacks, and no processing of later input. |
 | AGB-FR-025 | Quit | VERIFIED | QUIT exits normally in lit rooms and unlit Archive. Manual checks passed. |
 
 ## Game rules
@@ -50,7 +50,7 @@ Document, revision 2026.11.30.8.
 |---|---|---|---|
 | AGB-RULE-001 | Unique object location | PARTIAL | Starting collectibles are placed once. Tests verify transfers preserve one location per item. Unique initial placement is the dungeon designer's responsibility; later objects remain. |
 | AGB-RULE-002 | Inventory transfers | VERIFIED | TAKE and DROP move the original reference between room and inventory. Tests inspect both collections and verify rejected transfers preserve state. |
-| AGB-RULE-003 | Persistent world state | PARTIAL | Movement, items, Lamp state, shared door state, and activated passages persist. Lever tests verify original Room identities, reciprocal travel, repeated activation, and rejected occupied exits. Creature and chest state come later. |
+| AGB-RULE-003 | Persistent world state | PARTIAL | Items, Lamp state, shared Door state, Lever passages, and Wounded health persist. Tests verify wounded retreat does not heal the player. Defeated Goblin and Treasure Chest state come later. |
 | AGB-RULE-004 | Capability differences | PARTIAL | OPEN searches local doors; TAKE searches Items; USE supports carried Lamps; INTERACT searches local Levers. Levers remain outside inventory. Unsupported actions receive feedback when execution is reached. Later capabilities remain. |
 | AGB-RULE-005 | Distinct object behavior | NOT IMPLEMENTED | Different usable-item effects and shared opening behavior for Door and TreasureChest come in later lessons. |
 
@@ -59,10 +59,10 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | Door and Lever commands explain unavailable targets, blocked movement, successful actions, and repeated actions. Automated and manual checks passed. Later commands remain. |
-| AGB-NFR-003 | Robust input handling | PARTIAL | INTERACT accepts multiword targets and safely rejects missing arguments. In darkness, well-formed unsafe interactions are interrupted before target lookup. Automated and manual checks passed. Later grammar remains. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Prior routes, the Iron Door route, and the Lever activation and Workshop round trip were reproduced. Full-game scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 67 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-002 | Clear feedback | PARTIAL | Goblin feedback distinguishes a wound from fatal defeat. GoCommand reports remaining in the room after nonfatal blocking but omits that line after fatal defeat. Automated and manual checks passed. Later features remain. |
+| AGB-NFR-003 | Robust input handling | PARTIAL | Existing syntax validation and Grue precedence remain. Goblin checks occur during permitted movement after direction, neighbor, and Door checks. All 78 tests passed. Later USE grammar remains. |
+| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Door, Lever, wounded retreat, safe room inspection, and fatal Goblin routes were reproduced. Full-game scenarios remain. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 78 tests passed. The focused movement test also passed again. README contains setup commands. Clean-clone verification and final delivery remain pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -248,3 +248,37 @@ dungeon. Treasure Chest behavior and final clean-clone checks remain pending.
 These results describe local verification at Lesson 7.
 Later gameplay, the initially unlocked dungeon door, and final
 clean-clone verification remain pending.
+
+## Lesson 8 evidence
+
+- Local build succeeded.
+- All 78 automated tests passed, including the 67 earlier cases.
+- PlayerHealth defines Healthy, Wounded, and Defeated.
+- Player protects Health through controlled methods and derives IsDefeated.
+- Room stores Goblins separately from collectible Items.
+- Placement requires an existing exit, a nonblank unique local name,
+  and an exit without another guard.
+- Goblin checks its actual Room registration before attacking.
+- Player.TryMove checks the guard after direction, neighbor, and Door
+  validation, but before changing location or return direction.
+- Program places one Goblin in Workshop guarding EAST to Inner Hall.
+- GoCommand omits normal remaining-in-room feedback after fatal attacks.
+- Program ends both Grue and Goblin defeat through IsDefeated.
+- ShowRoom displays Goblins only after the illumination check.
+- GoblinTests verifies health transitions, unchanged movement state
+  during attacks, wounded retreat, placement, multiple guards,
+  rejection of unplaced encounters, and darkness concealment.
+- GrueCommandTests verifies fatal termination, wounded retreat,
+  and LOOK and INVENTORY without attacks.
+- Manual runs confirmed the first attack wounds, a second attack
+  defeats, and SOUTH retreat remains available while wounded.
+- LOOK and INVENTORY worked after the player became wounded,
+  followed by successful SOUTH retreat and QUIT.
+- The focused GuardedMovement_WoundsThenDefeatsWithoutMoving test
+  passed again for the misplaced-guard exercise.
+- Lesson08-Exercises.md records movement and health state tables,
+  corrected guard ordering, and command responsibility explanations.
+
+Weapon-based Goblin defeat and healing come in Lesson 9.
+Treasure Chest behavior, victory, the initially unlocked dungeon door,
+design reconciliation, and final clean-clone checks remain pending.
