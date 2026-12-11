@@ -4,19 +4,13 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Lesson 09 — Potions and Weapons.
+Lesson 10 — Treasure Chests and Victory.
 
-The game supports movement, inventory, darkness, the Lamp, the Grue,
-doors, keys, Levers, Goblin encounters, healing, and Weapon use.
+The game supports movement, inventory, darkness, Lamps, Grue hazards,
+doors, keys, Levers, Goblins, Potions, Weapons, Treasure Chests, and victory.
 
-Item.TryUse is virtual. Lamp, Potion, and Weapon override it with
-different effects. UseCommand selects a carried Item and calls TryUse.
-
-Potion heals a Wounded player and is consumed after successful recovery.
-A Healthy player keeps the Potion.
-
-Weapon defeats a named local Goblin without being consumed.
-The defeated Goblin no longer blocks its exit.
+Opening Treasure Chest releases its original Treasure into the room.
+Taking that designated Treasure wins the game. Opening alone does not win.
 
 ## Requirements
 
@@ -58,10 +52,13 @@ Examples:
 USE LAMP
 USE POTION
 USE WEAPON ON GOBLIN
+OPEN IRON DOOR
+OPEN TREASURE CHEST
+INTERACT LEVER
 ```
 
 Lamp and Potion reject targets. Weapon requires a Goblin target.
-The standalone word ON separates the item and target names.
+The standalone word ON separates item and target names.
 
 Commands and name matching are case-insensitive.
 Names may contain multiple words.
@@ -69,14 +66,14 @@ End-of-input closes the game normally.
 
 ## Starting world
 
-| Room | Normal lighting | Items | Mechanisms or creatures |
+| Room | Normal lighting | Loose items | Mechanisms or creatures |
 |---|---|---|---|
 | Entrance | Lit | None | None |
 | Gallery | Lit | Old Coin, Copper Ring, Lamp | Iron Door on EAST passage |
 | Archive | Dark | Brass Token, Iron Key | None |
 | Storage | Lit | Weapon | Shared Iron Door on WEST passage; Lever |
 | Workshop | Lit | Potion | Goblin guarding EAST |
-| Inner Hall | Lit | None | None |
+| Inner Hall | Lit | Chest Key | Locked Treasure Chest containing Treasure |
 
 Initial connections:
 
@@ -88,51 +85,43 @@ Initial connections:
 
 Activating the Lever connects Storage NORTH to Workshop SOUTH.
 
-The Lamp starts off. The Iron Door starts locked and closed.
-The player starts Healthy. Iron Key opens Iron Door and remains carried.
+The player starts Healthy. Lamp starts off.
+Iron Door and Treasure Chest start locked and closed.
+Their compatible Keys are separate objects and remain carried after opening.
 
-## Lamp and darkness
+## Gameplay rules
 
-An active Lamp illuminates its own room whether carried or dropped.
-Using it requires possession. TAKE and DROP preserve its switch state.
+An active Lamp illuminates its room whether carried or dropped.
+The player must carry it to switch it on or off.
 
 In darkness, safe actions are returning through the actual entry route,
 untargeted use of a carried switched-off Lamp, and QUIT.
+Other well-formed unsafe attempts trigger the Grue before normal execution.
+Unknown commands and malformed input are rejected safely.
 
-Other well-formed gameplay attempts cause Grue defeat before their normal
-effects. Unknown commands and malformed input are rejected safely.
+The Goblin attacks only when its guarded EAST exit is attempted.
+The first attack wounds the player without moving them.
+Another attack while Wounded causes defeat.
+LOOK, INVENTORY, and unguarded movement do not trigger the Goblin.
 
-USE LAMP ON GOBLIN is not safe Lamp reactivation.
-Malformed USE requests are rejected before the Grue check.
+Potion heals a Wounded player and is consumed.
+A Healthy player keeps the Potion.
+Weapon removes a named local Goblin without being consumed or healing
+the player. The previously guarded exit then becomes traversable.
 
-## Goblins, Potion, and Weapon
+Treasure remains inaccessible inside the locked Chest.
+The exact compatible Chest Key permits opening.
+Opening releases the original Treasure once; repeated opening changes nothing.
+TAKE TREASURE transfers it into inventory and triggers victory.
 
-The Goblin attacks only when the player attempts Workshop EAST.
-Entering Workshop, LOOK, INVENTORY, and leaving SOUTH do not trigger it.
+Grue defeat, fatal Goblin attacks, victory, and QUIT end the session.
 
-A guarded attempt changes Healthy to Wounded or Wounded to Defeated.
-Blocked attempts preserve CurrentRoom and ReturnDirection.
-
-USE POTION restores a Wounded player to Healthy and removes the exact
-Potion from inventory. It does not drop the consumed Potion into a room.
-Using it while Healthy leaves it carried.
-
-USE WEAPON ON GOBLIN removes the named Goblin from the current room.
-Player health stays unchanged, and Weapon remains carried.
-The existing movement code then permits the previously guarded exit.
-Repeated Weapon use reports no matching Goblin.
-
-Both Grue defeat and fatal Goblin attacks end the game.
-
-## Demonstration route
+## Winning demonstration route
 
 Start a fresh game and enter:
 
 ```text
 GO EAST
-TAKE OLD COIN
-USE OLD COIN
-USE MICROPHONE
 TAKE LAMP
 USE LAMP
 GO NORTH
@@ -141,44 +130,71 @@ GO SOUTH
 OPEN IRON DOOR
 GO EAST
 TAKE WEAPON
-USE WEAPON ON GOBLIN
 INTERACT LEVER
 GO NORTH
+GO EAST
 TAKE POTION
 USE POTION
 INVENTORY
+USE WEAPON ON GOBLIN
 GO EAST
-USE POTION
-INVENTORY
-USE WEAPON ON GOBLIN
-USE WEAPON ON GOBLIN
+OPEN TREASURE CHEST
+TAKE TREASURE
+TAKE CHEST KEY
+OPEN TREASURE CHEST
 LOOK
-GO EAST
-GO WEST
-QUIT
+OPEN TREASURE CHEST
+INVENTORY
+TAKE TREASURE
 ```
 
-The route demonstrates unsupported and missing items, unavailable targets,
-healthy Potion retention, a Goblin wound, healing and consumption,
-Goblin defeat, retained Weapon, repeated-use feedback, and passage access.
+The route demonstrates a Goblin wound, healing and Potion consumption,
+Weapon use, failed Chest opening without its Key, inaccessible Treasure,
+successful opening, repeated opening, retained Keys, and victory.
+
+The final output includes:
+
+```text
+You take the Treasure.
+You recovered the Treasure. Victory!
+```
+
+Opening the Chest without taking Treasure does not win.
+QUIT can end such a session normally.
+
+## OOP structure
+
+- Item.TryUse is virtual.
+- Lamp, Potion, and Weapon override TryUse with different effects.
+- ICommand lets Program dispatch gameplay commands through one contract.
+- IOpenable lets OpenCommand work with both Door and TreasureChest.
+- IInteractable lets InteractCommand and room display work with mechanisms.
+- Lever implements IInteractable and retains its guarded activation method.
+- Player controls inventory and health changes.
+- Room controls collections and reciprocal connections.
+- Program controls session termination.
+
+Abstract-class coverage and differences from the original submitted
+design still need reconciliation before the final walkthrough.
 
 ## Project structure
 
 Game source files are in src/AdventureGame:
 
-- Room.cs — connections, items, lighting, doors, Levers, and Goblins
-- Player.cs — movement, inventory, health, and guarded Potion recovery
+- Room.cs — connections, items, doors, interactables, Goblins, and Chest
+- Player.cs — movement, inventory, health, and Potion recovery
 - PlayerHealth.cs — Healthy, Wounded, and Defeated states
-- Item.cs — shared identity and virtual TryUse behavior
-- Lamp.cs — light-switch behavior
-- Potion.cs — requests healing and consumption through Player
-- Weapon.cs — requests removal of a named local Goblin through Room
-- Door.cs — locked/open state and compatible-key checks
-- Lever.cs — guarded passage activation
-- Goblin.cs — registered guard behavior for one exit
-- ICommand.cs — shared gameplay-command contract
-- Command classes — GO, LOOK, TAKE, DROP, INVENTORY, USE, OPEN, and INTERACT
-- Program.cs — setup, input, dispatch, visibility, hazards, and termination
+- Item.cs — shared identity and virtual item-use behavior
+- Lamp.cs, Potion.cs, Weapon.cs — specialized item effects
+- Door.cs — passage opening and compatible-key checks
+- TreasureChest.cs — guarded opening and original Treasure release
+- Lever.cs — persistent passage activation
+- Goblin.cs — registered guard behavior
+- ICommand.cs — gameplay-command interface
+- IOpenable.cs — shared opening interface
+- IInteractable.cs — shared interaction interface
+- Command classes — input validation, execution requests, and narration
+- Program.cs — setup, dispatch, display, hazards, and victory/defeat checks
 
 Other files:
 
@@ -189,42 +205,38 @@ Other files:
 - Lesson06-Exercises.md — Lesson 6 notes
 - Lesson07-Exercises.md — Lesson 7 notes
 - Lesson08-Exercises.md — Lesson 8 notes
-- Lesson09-Exercises.md — virtual-call traces and state-change explanations
+- Lesson09-Exercises.md — Lesson 9 notes
+- Lesson10-Exercises.md — Treasure identity and victory explanations
 - RTM.MD — requirement progress and evidence
 
 ## Verification
 
 - Local build succeeded.
-- All 90 automated tests passed.
-- ItemUseTests checks virtual dispatch, Lamp behavior, Potion recovery,
-  consumption, healthy retention, uncarried rejection, named Goblin
-  removal, multiple guards, and Weapon retention.
-- Console tests check the full healing and Weapon route, targeted USE
-  syntax, and Grue precedence.
-- The manual route confirmed healing, consumption, repeated-use feedback,
-  Goblin disappearance, and travel to Inner Hall and back.
-- The four-call exercise test confirms the same Item-typed call selects
-  the expected behavior and consumes only Potion.
-- Earlier movement, inventory, Lamp, Grue, Door, Lever, and Goblin tests pass.
-- Lesson 9 exercises are recorded in Lesson09-Exercises.md.
-
-The unlocked Wooden Door exists in tests only. An initially unlocked,
-closed door still needs to be placed in the actual dungeon.
-
-A clean-clone check remains pending before final submission.
+- All 101 automated tests passed.
+- All 10 selected Chest, victory, and OPEN-darkness tests passed again.
+- Earlier Lever tests were migrated to the IInteractable collection API.
+- InteractableTests verifies dispatch for Lever and another test mechanism.
+- TreasureChestTests verifies compatible-key identity, one-time release,
+  retained Key, original Treasure identity, local lookup, placement,
+  darkness concealment, and rejection of a same-name victory substitute.
+- Console tests verify ordered opening and taking, victory termination,
+  opening without victory, and Grue precedence.
+- The manual winning route matched expectations and ended in Victory.
+- Lesson 10 exercises are recorded in Lesson10-Exercises.md.
 
 ## Lesson history
 
 Completed lessons are committed and preserved on lesson branches.
 The main branch is updated with completed checkpoints.
 
-## Remaining development
+## Remaining final work
 
-Lesson 10 adds Treasure Chests, Treasure access, and victory.
-
-Before the final walkthrough, reconcile differences between the original
-solution design and the newer lesson implementation, including abstract
-classes and the final OOP examples.
-
-Final GDD demonstrations, an initially unlocked dungeon door,
-clean-clone verification, and videos remain pending.
+- Add an initially unlocked, closed Door to the actual dungeon.
+  The unlocked Wooden Door currently exists only in tests.
+- Reconcile the original design with the final implementation and
+  prepare the required OOP walkthrough, including abstract classes.
+- Verify the complete GDD baseline demonstration.
+- Verify a fresh clone, restore, build, test, and run.
+- Finish the final RTM review.
+- Record and upload the demo and code-walkthrough videos.
+- Review captions and verify the submission links.

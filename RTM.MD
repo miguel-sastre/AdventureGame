@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 09 — Potions and Weapons.
+Lesson 10 — Treasure Chests and Victory.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -19,7 +19,7 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates six rooms, including Inner Hall east of Workshop. Lever activation connects Storage and Workshop. Connection tests and manual routes passed. |
-| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays visible descriptions, exits, items, doors, Levers, and Goblins after checking illumination. Display tests and manual LOOK passed. Treasure Chest display comes later. |
+| AGB-FR-002 | Describe visible rooms | VERIFIED | ShowRoom displays descriptions, exits, loose items, Door states, interactive mechanisms, Goblins, and Chest state after checking illumination. Automated display checks and the manual winning route passed. |
 | AGB-FR-003 | Movement through available exits | VERIFIED | Player.TryMove checks direction, neighbor, Door, and registered Goblin before updating location. Unguarded movement and wounded retreat passed automated and manual checks. |
 | AGB-FR-004 | Reject invalid movement | VERIFIED | Unsupported directions, missing exits, closed doors, and Goblin blocking preserve location and return direction. Goblin attacks may change health despite movement failure. Automated and manual checks passed. |
 | AGB-FR-005 | Dark-room visibility | VERIFIED | HasLight checks normal room lighting and active Lamps carried or placed in the current room. ShowRoom conceals unlit contents. Automated and manual checks passed, including a Lamp in another room providing no light. |
@@ -31,16 +31,16 @@ Document, revision 2026.11.30.8.
 | AGB-FR-011 | Drop items | VERIFIED | Player.TryDrop transfers a carried item into the current room. Drop, travel, and retake checks passed. |
 | AGB-FR-012 | Use items | VERIFIED | UseCommand parses USE with an optional ON target, selects a carried Item, and calls virtual TryUse. Missing items, unsupported items, invalid targets, and malformed syntax receive the appropriate feedback. Automated and manual checks passed. |
 | AGB-FR-013 | Different item effects | VERIFIED | Lamp toggles light; Potion heals a Wounded player and consumes the exact carried instance; Weapon removes a named local Goblin and remains carried. Item-typed dispatch tests and the manual route passed. |
-| AGB-FR-014 | Locked objects and initial door states | PARTIAL | Actual dungeon contains the initially locked, closed Iron Door. Unlocked closed doors are tested but not yet placed in the actual dungeon. Locked Treasure Chest comes later. |
-| AGB-FR-015 | Compatible keys | PARTIAL | Door.TryOpen checks exact carried-key identity and retains the key after opening. Wrong-key and correct-key tests passed. Chest support comes later. |
-| AGB-FR-016 | Openable objects | PARTIAL | OPEN supports doors. Unlocked closed doors open; repeated opening reports no change. Tests passed. Treasure Chest support comes later. |
-| AGB-FR-017 | Lever interaction | VERIFIED | InteractCommand selects a local Lever. Activation creates Storage NORTH and Workshop SOUTH once through Room.Connect. Repeated interaction leaves connections unchanged. Automated tests, the manual route, and exercise checks passed. |
+| AGB-FR-014 | Locked objects and initial door states | PARTIAL | Iron Door and Treasure Chest start locked and closed. Unlocked closed Doors are tested but still need placement in the actual dungeon. Chest state and opening checks passed. |
+| AGB-FR-015 | Compatible keys | VERIFIED | Door and TreasureChest require their exact compatible carried Key references. Same-name lookalikes are rejected, and successful opening retains the Keys. Automated checks and manual opening passed. |
+| AGB-FR-016 | Openable objects | VERIFIED | Door and TreasureChest implement IOpenable. OpenCommand uses local FindOpenable lookup and dispatches TryOpen through the interface. Repeated opening leaves state unchanged. Tests passed. |
+| AGB-FR-017 | Lever interaction | VERIFIED | Lever implements IInteractable. Room stores interactive objects through guarded placement and lookup. InteractCommand calls TryInteract; display reads Status. Migrated Lever tests and a second test mechanism verify interface dispatch. |
 | AGB-FR-018 | Room creatures | VERIFIED | Room exposes a read-only Goblins collection with guarded placement and name/direction lookup. Tests cover empty rooms, multiple distinct guards, invalid placement, and concealed creatures in darkness. |
 | AGB-FR-019 | Different creature behavior | VERIFIED | Goblin guards one registered exit while Grue interrupts unsafe commands in darkness. Weapon removal prevents the defeated Goblin from guarding or attacking again. Automated and manual checks passed. |
 | AGB-FR-020 | Goblin consequences | VERIFIED | A Healthy player attempting the guarded exit becomes Wounded without moving. A Wounded player attempting it is Defeated. Tests and separate manual runs confirmed both outcomes and safe retreat. |
-| AGB-FR-021 | Locked treasure chest | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-022 | Treasure access | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-023 | Victory | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-021 | Locked treasure chest | VERIFIED | TreasureChest starts locked and closed with the designated Treasure contained. Missing and lookalike Keys fail without releasing it. Placement, opening, and manual checks passed. |
+| AGB-FR-022 | Treasure access | VERIFIED | Treasure cannot be taken while contained. Successful OPEN releases the original reference into Room.Items once. TAKE transfers it into inventory. Identity tests and the manual route passed. |
+| AGB-FR-023 | Victory | VERIFIED | Program checks Player.Carries against the designated Treasure reference after the defeat check. Opening alone does not win; successful collection prints Victory and ends the loop. Automated and manual checks passed. |
 | AGB-FR-024 | Defeat | VERIFIED | Grue calls Player.Defeat; repeated Goblin attacks reach PlayerHealth.Defeated. Program ends the loop through IsDefeated. Tests verify terminal health, suppressed normal movement feedback after fatal attacks, and no processing of later input. |
 | AGB-FR-025 | Quit | VERIFIED | QUIT exits normally in lit rooms and unlit Archive. Manual checks passed. |
 
@@ -48,21 +48,21 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-RULE-001 | Unique object location | PARTIAL | Starting collectibles are placed once. Tests verify transfers preserve one location per item. Unique initial placement is the dungeon designer's responsibility; later objects remain. |
+| AGB-RULE-001 | Unique object location | PARTIAL | Tests verify original item transfers and Treasure containment, release, and collection. Potion consumption removes its carried reference. Unique placement across different Rooms remains a world-setup responsibility; the final setup audit is pending. |
 | AGB-RULE-002 | Inventory transfers | VERIFIED | TAKE and DROP transfer original references. Successful Potion recovery removes only the exact consumed Potion without placing it in a room; healthy use retains it. Transfer and consumption tests passed. |
-| AGB-RULE-003 | Persistent world state | PARTIAL | Items, Lamp state, Door state, Lever passages, health changes, Potion consumption, and Goblin removal persist. Repeated Weapon use and traversal checks passed. Treasure Chest state comes later. |
-| AGB-RULE-004 | Capability differences | PARTIAL | USE dispatches to Item-specific behavior. Lamp and Potion reject targets; Weapon requires a local named Goblin. OPEN, INTERACT, and TAKE retain separate object lookups. Treasure Chest support comes later. |
-| AGB-RULE-005 | Distinct object behavior | PARTIAL | Item.TryUse provides a virtual default, and Lamp, Potion, and Weapon override it. The four-call exercise test verifies runtime dispatch. Shared Door and TreasureChest opening behavior comes in Lesson 10. |
+| AGB-RULE-003 | Persistent world state | VERIFIED | Item locations, Lamp state, Door state, Lever passages, health, Potion consumption, Goblin removal, and Chest opening persist during a session. Repeated opening cannot release extra Treasure. Automated checks and the winning route passed. |
+| AGB-RULE-004 | Capability differences | VERIFIED | TAKE selects Items, USE delegates Item-specific effects, OPEN selects IOpenable objects, and INTERACT selects IInteractable objects. Unsupported requests receive feedback when normal execution is reached. Tests passed. |
+| AGB-RULE-005 | Distinct object behavior | VERIFIED | Item overrides supply different USE effects. Door and TreasureChest share IOpenable but perform different opening effects. IInteractable supports Lever and another test mechanism. Dispatch tests passed. |
 
 ## Non-functional requirements
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | Item-use messages distinguish unsupported use, missing possession, unnecessary healing, successful recovery, defeated Goblins, and unavailable targets. Automated and manual checks passed. Chest and victory feedback remain. |
-| AGB-NFR-003 | Robust input handling | PARTIAL | USE supports multiword item and target names with one standalone ON separator. Missing names and repeated separators are rejected safely before hazards. Targeted darkness checks passed. Final Chest integration remains. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | The cumulative route now includes healthy Potion retention, wounding, healing, consumption, Goblin defeat, repeated Weapon use, and Inner Hall traversal. Final Treasure and victory scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 90 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-002 | Clear feedback | VERIFIED | Feedback covers malformed requests, missing objects, blocked actions, item effects, repeated operations, Chest release, defeat, and victory. Automated checks and the manual winning route passed. |
+| AGB-NFR-003 | Robust input handling | VERIFIED | Existing normalization, argument validation, multiword names, USE targeting, EOF handling, and centralized Grue precedence remain. Chest and interaction integration passed the complete 101-test suite. |
+| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | The full lesson winning route was reproduced, alongside earlier feature and defeat checks. The final GDD baseline demonstration and recordings still need verification. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 101 tests passed. The 10 selected Chest, victory, and OPEN-darkness tests passed again. Fresh-clone verification and final delivery remain pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -316,3 +316,47 @@ design reconciliation, and final clean-clone checks remain pending.
 
 Treasure Chest behavior, victory, the initially unlocked dungeon door,
 design reconciliation, and final clean-clone checks remain pending.
+
+## Lesson 10 evidence
+
+- Local build succeeded.
+- All 101 automated tests passed, including the 90 earlier cases.
+- The 10 selected Chest, victory, and OPEN-darkness tests passed again.
+- Door and TreasureChest implement IOpenable.
+- Room.FindOpenable selects a local Door or Chest without replacing
+  the existing passage-door associations.
+- OpenCommand calls TryOpen through IOpenable.
+- Lever implements IInteractable and delegates TryInteract to TryActivate.
+- Room.Interactables replaces the former Lever-only collection.
+- InteractCommand and mechanism display use the interface.
+- Earlier Lever tests were migrated to the new collection API.
+- InteractableTests verifies a Lever and a second test mechanism.
+- Program places Chest Key and locked Treasure Chest in Inner Hall.
+- Treasure begins inside the Chest, outside Room.Items.
+- Opening validates compatible-key possession and releases the original
+  Treasure reference once while retaining the Key.
+- TAKE transfers that reference into inventory through existing code.
+- Program checks defeat first, then exact Treasure possession for victory.
+- TreasureChestTests covers initial state, lookalike-key rejection,
+  one-time release, retained Key, original-reference transfers,
+  remote-command rejection, placement, Door/Chest lookup,
+  same-name victory substitutes, and hidden-room display.
+- Console tests verify ordered failure, opening, taking, and victory.
+- Opening without taking does not win, and victory prevents later input.
+- OPEN syntax errors remain safe in darkness; well-formed unsafe
+  attempts encounter the Grue before lookup.
+- The manual winning route matched all expected results and ended
+  with "You recovered the Treasure. Victory!"
+- Lesson10-Exercises.md records the three Treasure locations,
+  corrected Chest opening, and comparison of victory designs.
+
+## Final verification still pending
+
+- Place an initially unlocked, closed Door in the actual dungeon.
+- Audit final world placement and the complete GDD baseline scenario.
+- Reconcile the original design with the newer lesson implementation,
+  including abstract-class coverage for the final walkthrough.
+- Verify fresh clone, restore, build, test, and run.
+- Complete the final documentation review.
+- Record and upload both required videos, review captions,
+  and verify accessible submission links.

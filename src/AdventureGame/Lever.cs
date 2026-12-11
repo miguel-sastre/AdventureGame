@@ -2,7 +2,7 @@ using System;
 
 namespace AdventureGame;
 
-public class Lever
+public class Lever : IInteractable
 {
   public string Name { get; }
   public Room Source { get; }
@@ -11,6 +11,9 @@ public class Lever
 
   public bool IsActivated =>
       ReferenceEquals(Source.GetNeighbor(Direction), Destination);
+
+  public string Status =>
+      IsActivated ? "activated" : "inactive";
 
   public Lever(
       string name,
@@ -39,6 +42,11 @@ public class Lever
     Source = source;
     Destination = destination;
     Direction = direction;
+  }
+
+  public bool TryInteract(out string message)
+  {
+    return TryActivate(out message);
   }
 
   public bool TryActivate(out string message)

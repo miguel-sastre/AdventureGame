@@ -6,7 +6,9 @@ public class InteractCommand : ICommand
 {
   public string Verb => ICommand.INTERACT;
 
-  public bool HasValidArguments(string[] words, out string message)
+  public bool HasValidArguments(
+      string[] words,
+      out string message)
   {
     if (words.Length >= 2)
     {
@@ -20,16 +22,17 @@ public class InteractCommand : ICommand
 
   public void Execute(Player player, string target)
   {
-    Lever? lever = player.CurrentRoom.FindLever(target);
+    IInteractable? interactable =
+        player.CurrentRoom.FindInteractable(target);
 
-    if (lever is null)
+    if (interactable is null)
     {
       Console.WriteLine(
           $"You cannot interact with {target} here.");
       return;
     }
 
-    lever.TryActivate(out string message);
+    interactable.TryInteract(out string message);
     Console.WriteLine(message);
   }
 
