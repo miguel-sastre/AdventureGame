@@ -61,6 +61,14 @@ public class Program
         "Iron Key",
         "A cold iron key with a square bow.");
 
+    Weapon weapon = new Weapon(
+        "Weapon",
+        "A balanced sword suited to fighting a Goblin.");
+
+    Potion potion = new Potion(
+        "Potion",
+        "A small vial of restorative medicine.");
+
     Door ironDoor = new Door("Iron Door", ironKey);
 
     gallery.PlaceItem(oldCoin);
@@ -68,6 +76,8 @@ public class Program
     gallery.PlaceItem(lamp);
     archive.PlaceItem(brassToken);
     archive.PlaceItem(ironKey);
+    storage.PlaceItem(weapon);
+    workshop.PlaceItem(potion);
 
     gallery.AttachDoor(EAST, ironDoor);
 
@@ -93,11 +103,12 @@ public class Program
             new InteractCommand()
     };
 
-    Console.WriteLine("Adventure Game — The Goblin Encounter");
+    Console.WriteLine("Adventure Game — Specialized Item Use");
     Console.WriteLine(
         $"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-        $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
-        $"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
+        $"{DROP} <item name>, {USE} <item name> [ON <target>], " +
+        $"{OPEN} <object name>, {INTERACT} <object name>, " +
+        $"{INVENTORY}, {QUIT}.");
 
     ShowRoom(player);
 
@@ -111,7 +122,7 @@ public class Program
       {
         Console.WriteLine(
             $"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-            $"{DROP} <item name>, {USE} <item name>, " +
+            $"{DROP} <item name>, {USE} <item name> [ON <target>], " +
             $"{OPEN} <object name>, {INTERACT} <object name>, " +
             $"{INVENTORY}, or {QUIT}.");
 
@@ -147,8 +158,9 @@ public class Program
         Console.WriteLine(
             $"Unknown command. Use {GO} <direction>, {LOOK}, " +
             $"{TAKE} <item name>, {DROP} <item name>, " +
-            $"{USE} <item name>, {OPEN} <object name>, " +
-            $"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
+            $"{USE} <item name> [ON <target>], " +
+            $"{OPEN} <object name>, {INTERACT} <object name>, " +
+            $"{INVENTORY}, or {QUIT}.");
 
         continue;
       }
@@ -169,7 +181,12 @@ public class Program
 
         bool safeLampReactivation =
             verb == USE &&
-            player.FindItem(target) is Lamp carriedLamp &&
+            UseCommand.TryParseArguments(
+                target,
+                out string itemName,
+                out string? targetName) &&
+            targetName is null &&
+            player.FindItem(itemName) is Lamp carriedLamp &&
             !carriedLamp.IsOn;
 
         if (!safeRetreat && !safeLampReactivation)
