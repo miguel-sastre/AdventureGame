@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 06 — Doors, Keys, and Locks.
+Lesson 07 — Levers and World-State.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -18,8 +18,8 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program connects Entrance, Gallery, Archive, and Storage. Connection tests and the manual Storage round trip passed. |
-| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays visible descriptions, exits, items, and door states after its illumination check. Tests passed. Later visible objects remain. |
+| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates Entrance, Gallery, Archive, Storage, and Workshop. Lever activation connects the original Storage and Workshop objects reciprocally. Identity tests and the manual round trip passed. |
+| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays visible descriptions, exits, items, door states, and local Lever states after its illumination check. Display tests and manual LOOK passed. Later visible objects remain. |
 | AGB-FR-003 | Movement through available exits | VERIFIED | Player.TryMove follows existing exits and rejects closed doors before changing location. Door movement tests and the manual round trip passed. |
 | AGB-FR-004 | Reject invalid movement | PARTIAL | Unsupported directions, missing exits, and closed doors preserve location and return direction. Darkness may interrupt first. Tests passed. Goblin blocking comes later. |
 | AGB-FR-005 | Dark-room visibility | VERIFIED | HasLight checks normal room lighting and active Lamps carried or placed in the current room. ShowRoom conceals unlit contents. Automated and manual checks passed, including a Lamp in another room providing no light. |
@@ -34,7 +34,7 @@ Document, revision 2026.11.30.8.
 | AGB-FR-014 | Locked objects and initial door states | PARTIAL | Actual dungeon contains the initially locked, closed Iron Door. Unlocked closed doors are tested but not yet placed in the actual dungeon. Locked Treasure Chest comes later. |
 | AGB-FR-015 | Compatible keys | PARTIAL | Door.TryOpen checks exact carried-key identity and retains the key after opening. Wrong-key and correct-key tests passed. Chest support comes later. |
 | AGB-FR-016 | Openable objects | PARTIAL | OPEN supports doors. Unlocked closed doors open; repeated opening reports no change. Tests passed. Treasure Chest support comes later. |
-| AGB-FR-017 | Lever interaction | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-017 | Lever interaction | VERIFIED | InteractCommand selects a local Lever. Activation creates Storage NORTH and Workshop SOUTH once through Room.Connect. Repeated interaction leaves connections unchanged. Automated tests, the manual route, and exercise checks passed. |
 | AGB-FR-018 | Room creatures | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-019 | Different creature behavior | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-020 | Goblin consequences | NOT IMPLEMENTED | Later lesson. |
@@ -50,8 +50,8 @@ Document, revision 2026.11.30.8.
 |---|---|---|---|
 | AGB-RULE-001 | Unique object location | PARTIAL | Starting collectibles are placed once. Tests verify transfers preserve one location per item. Unique initial placement is the dungeon designer's responsibility; later objects remain. |
 | AGB-RULE-002 | Inventory transfers | VERIFIED | TAKE and DROP move the original reference between room and inventory. Tests inspect both collections and verify rejected transfers preserve state. |
-| AGB-RULE-003 | Persistent world state | PARTIAL | Movement, items, Lamp state, and shared door state persist. Door round trips preserve the open state. Tests passed. Lever and creature state come later. |
-| AGB-RULE-004 | Capability differences | PARTIAL | OPEN searches local doors; TAKE searches collectible items; USE supports carried Lamps. Unsupported requests receive feedback when normal execution is reached. Later capabilities remain. |
+| AGB-RULE-003 | Persistent world state | PARTIAL | Movement, items, Lamp state, shared door state, and activated passages persist. Lever tests verify original Room identities, reciprocal travel, repeated activation, and rejected occupied exits. Creature and chest state come later. |
+| AGB-RULE-004 | Capability differences | PARTIAL | OPEN searches local doors; TAKE searches Items; USE supports carried Lamps; INTERACT searches local Levers. Levers remain outside inventory. Unsupported actions receive feedback when execution is reached. Later capabilities remain. |
 | AGB-RULE-005 | Distinct object behavior | NOT IMPLEMENTED | Different usable-item effects and shared opening behavior for Door and TreasureChest come in later lessons. |
 
 ## Non-functional requirements
@@ -59,10 +59,10 @@ Document, revision 2026.11.30.8.
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | OPEN reports missing doors, missing keys, successful opening, and already-open state. Closed doors explain blocked movement. Tests and manual checks passed. Later commands remain. |
-| AGB-NFR-003 | Robust input handling | PARTIAL | OPEN supports multiword names and rejects missing arguments safely. In darkness, well-formed unsafe OPEN is interrupted before lookup. Automated checks passed. Later grammar remains. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Prior routes and the Iron Door unlock-and-round-trip route were reproduced. Full-game scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 58 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-002 | Clear feedback | PARTIAL | Door and Lever commands explain unavailable targets, blocked movement, successful actions, and repeated actions. Automated and manual checks passed. Later commands remain. |
+| AGB-NFR-003 | Robust input handling | PARTIAL | INTERACT accepts multiword targets and safely rejects missing arguments. In darkness, well-formed unsafe interactions are interrupted before target lookup. Automated and manual checks passed. Later grammar remains. |
+| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Prior routes, the Iron Door route, and the Lever activation and Workshop round trip were reproduced. Full-game scenarios remain. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 67 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -216,3 +216,35 @@ Later gameplay features and final clean-clone checks remain pending.
 The unlocked Wooden Door currently exists only in tests.
 An initially unlocked, closed door must still be added to the actual
 dungeon. Treasure Chest behavior and final clean-clone checks remain pending.
+
+## Lesson 7 evidence
+
+- Local build succeeded.
+- All 67 automated tests passed, including the 58 earlier cases.
+- Lever stores references to existing source and destination Rooms.
+- IsActivated is derived from the actual Room connection.
+- TryActivate uses Room.Connect to establish reciprocal links once.
+- Room.Levers separates mechanisms from collectible Items.
+- Lever placement rejects null, blank names, and duplicate local names.
+- InteractCommand implements ICommand with syntax-only validation.
+- Program creates Workshop without an initial connection and places
+  the Lever in Storage.
+- ShowRoom displays inactive and activated Lever states when illuminated.
+- LeverTests verifies original Room identities, reciprocal travel,
+  repeated activation, remote placement, independent mechanisms,
+  guarded placement, command grammar, and noncollectibility.
+- OccupiedExit_DoesNotFalselyActivateLever verifies that a rejected
+  connection preserves the original passage and leaves the Lever inactive.
+- GrueCommandTests verifies the complete Lever route, retained Iron Key,
+  persistent open Iron Door, and INTERACT hazard precedence.
+- The manual route confirmed no northern Storage exit before activation,
+  failed TAKE LEVER, successful activation, Workshop travel, and
+  unchanged repeated interaction.
+- All six exercise command cases matched their expected results.
+- Lesson07-Exercises.md records before/after reference diagrams,
+  a reference table, the activation-state explanation, and the
+  syntax-versus-interaction decision table.
+
+These results describe local verification at Lesson 7.
+Later gameplay, the initially unlocked dungeon door, and final
+clean-clone verification remain pending.
