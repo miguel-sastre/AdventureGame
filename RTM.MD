@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 05 — Lamp.
+Lesson 06 — Doors, Keys, and Locks.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -18,10 +18,10 @@ Document, revision 2026.11.30.8.
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
-| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program creates Entrance, Gallery, and Archive. Room.Connect creates reciprocal links. Room and connection tests passed. |
-| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays lit-room descriptions, exits, and items while concealing dark-room details. Manual checks passed. Later visible objects remain. |
-| AGB-FR-003 | Movement through available exits | PARTIAL | Player.TryMove follows existing room references. Movement tests and manual round trips passed. Door blocking comes later. |
-| AGB-FR-004 | Reject invalid movement | PARTIAL | Invalid movement in lit rooms preserves location. In darkness, the Grue interrupts unsafe well-formed movement attempts before normal failure feedback. Automated and manual checks passed. Later blockers remain. |
+| AGB-FR-001 | Interconnected dungeon rooms | VERIFIED | Program connects Entrance, Gallery, Archive, and Storage. Connection tests and the manual Storage round trip passed. |
+| AGB-FR-002 | Describe visible rooms | PARTIAL | ShowRoom displays visible descriptions, exits, items, and door states after its illumination check. Tests passed. Later visible objects remain. |
+| AGB-FR-003 | Movement through available exits | VERIFIED | Player.TryMove follows existing exits and rejects closed doors before changing location. Door movement tests and the manual round trip passed. |
+| AGB-FR-004 | Reject invalid movement | PARTIAL | Unsupported directions, missing exits, and closed doors preserve location and return direction. Darkness may interrupt first. Tests passed. Goblin blocking comes later. |
 | AGB-FR-005 | Dark-room visibility | VERIFIED | HasLight checks normal room lighting and active Lamps carried or placed in the current room. ShowRoom conceals unlit contents. Automated and manual checks passed, including a Lamp in another room providing no light. |
 | AGB-FR-006 | Grue hazard | PARTIAL | Syntax validation precedes the centralized illumination check. Safe retreat, QUIT, and carried switched-off Lamp reactivation are supported. Automated and manual checks passed. Later commands and targeted USE grammar remain. |
 | AGB-FR-007 | Lamp behavior | VERIFIED | Lamp.Toggle changes switch state through inventory-validated UseCommand. Carried and dropped active Lamps illuminate their room. Transfers preserve state; activation requires LOOK for redisplay. Automated and manual checks passed. |
@@ -31,9 +31,9 @@ Document, revision 2026.11.30.8.
 | AGB-FR-011 | Drop items | VERIFIED | Player.TryDrop transfers a carried item into the current room. Drop, travel, and retake checks passed. |
 | AGB-FR-012 | Use items | PARTIAL | UseCommand selects carried items and supports Lamp toggling. Uncarried and unsupported items receive normal failure feedback when illuminated. Potion and Weapon behavior comes later. |
 | AGB-FR-013 | Different item effects | PARTIAL | Lamp has a switch effect while ordinary Items reject USE. Potion, Weapon, and targeted-use behavior come later. |
-| AGB-FR-014 | Locked objects and initial door states | NOT IMPLEMENTED | Final dungeon needs a locked chest, a locked door, and an unlocked closed door. |
-| AGB-FR-015 | Compatible keys | NOT IMPLEMENTED | Later lesson. |
-| AGB-FR-016 | Openable objects | NOT IMPLEMENTED | Later lesson. |
+| AGB-FR-014 | Locked objects and initial door states | PARTIAL | Actual dungeon contains the initially locked, closed Iron Door. Unlocked closed doors are tested but not yet placed in the actual dungeon. Locked Treasure Chest comes later. |
+| AGB-FR-015 | Compatible keys | PARTIAL | Door.TryOpen checks exact carried-key identity and retains the key after opening. Wrong-key and correct-key tests passed. Chest support comes later. |
+| AGB-FR-016 | Openable objects | PARTIAL | OPEN supports doors. Unlocked closed doors open; repeated opening reports no change. Tests passed. Treasure Chest support comes later. |
 | AGB-FR-017 | Lever interaction | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-018 | Room creatures | NOT IMPLEMENTED | Later lesson. |
 | AGB-FR-019 | Different creature behavior | NOT IMPLEMENTED | Later lesson. |
@@ -50,19 +50,19 @@ Document, revision 2026.11.30.8.
 |---|---|---|---|
 | AGB-RULE-001 | Unique object location | PARTIAL | Starting collectibles are placed once. Tests verify transfers preserve one location per item. Unique initial placement is the dungeon designer's responsibility; later objects remain. |
 | AGB-RULE-002 | Inventory transfers | VERIFIED | TAKE and DROP move the original reference between room and inventory. Tests inspect both collections and verify rejected transfers preserve state. |
-| AGB-RULE-003 | Persistent world state | PARTIAL | Location, connections, and item placement persist across commands. Travel and retake checks passed. Doors, creatures, and other later state remain. |
-| AGB-RULE-004 | Capability differences | NOT IMPLEMENTED | Object actions come later. |
-| AGB-RULE-005 | Distinct object behavior | NOT IMPLEMENTED | Later lesson. |
+| AGB-RULE-003 | Persistent world state | PARTIAL | Movement, items, Lamp state, and shared door state persist. Door round trips preserve the open state. Tests passed. Lever and creature state come later. |
+| AGB-RULE-004 | Capability differences | PARTIAL | OPEN searches local doors; TAKE searches collectible items; USE supports carried Lamps. Unsupported requests receive feedback when normal execution is reached. Later capabilities remain. |
+| AGB-RULE-005 | Distinct object behavior | NOT IMPLEMENTED | Different usable-item effects and shared opening behavior for Door and TreasureChest come in later lessons. |
 
 ## Non-functional requirements
 
 | ID | Requirement | Status | Implementation and evidence |
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
-| AGB-NFR-002 | Clear feedback | PARTIAL | USE reports switch changes, light loss, missing carried items, and unsupported use. Command narration and existing feedback remain. Automated and manual checks passed. Later commands remain. |
-| AGB-NFR-003 | Robust input handling | PARTIAL | USE requires an item name. Malformed USE is rejected safely; well-formed unsafe USE in darkness triggers the Grue before normal item lookup. Tests passed. Targeted USE grammar and later commands remain. |
-| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Movement, transfers, safe retreat, Grue defeat, Lamp reactivation, active DROP, and recovery routes were reproduced. Full-game scenarios remain. |
-| AGB-NFR-005 | Buildability | PARTIAL | Local build and all 48 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
+| AGB-NFR-002 | Clear feedback | PARTIAL | OPEN reports missing doors, missing keys, successful opening, and already-open state. Closed doors explain blocked movement. Tests and manual checks passed. Later commands remain. |
+| AGB-NFR-003 | Robust input handling | PARTIAL | OPEN supports multiword names and rejects missing arguments safely. In darkness, well-formed unsafe OPEN is interrupted before lookup. Automated checks passed. Later grammar remains. |
+| AGB-NFR-004 | Repeatable demonstration paths | PARTIAL | Prior routes and the Iron Door unlock-and-round-trip route were reproduced. Full-game scenarios remain. |
+| AGB-NFR-005 | Buildability | PARTIAL | Local build succeeded and all 58 tests passed. README contains setup commands. Clean-clone verification and final delivery remain pending. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -190,3 +190,29 @@ Later features and final clean-clone verification remain pending.
 
 These results describe local verification at Lesson 5.
 Later gameplay features and final clean-clone checks remain pending.
+
+
+## Lesson 6 evidence
+
+- Local build succeeded.
+- All 58 automated tests passed, including earlier regression tests.
+- Door tracks locked/open state and the exact compatible Item reference.
+- Room.AttachDoor assigns one Door to both sides of a reciprocal passage.
+- Player.TryMove checks closed doors before changing location or
+  ReturnDirection.
+- OpenCommand implements ICommand and selects a local door by name.
+- Program adds lit Storage, Iron Key in Archive, and the shared Iron Door.
+- DoorTests checks wrong and correct keys, key retention, unlocked
+  opening, repeated opening, shared references, attachment conflicts,
+  blocked movement, OPEN grammar, and visibility.
+- SharedUnlockedDoor_OpeningUpdatesBothSides confirms one opening is
+  visible from both rooms without requiring a key.
+- GrueCommandTests checks the full door route and OPEN hazard precedence.
+- Manual route confirmed blocked movement, missing-key rejection,
+  unlocking, retained key, two-way traversal, and persistent open state.
+- Lesson06-Exercises.md records shared-door identity, correct movement
+  ordering, and compatible-key versus lookalike behavior.
+
+The unlocked Wooden Door currently exists only in tests.
+An initially unlocked, closed door must still be added to the actual
+dungeon. Treasure Chest behavior and final clean-clone checks remain pending.
