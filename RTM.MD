@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Lesson 10 — Treasure Chests and Victory.
+Final integration — Lessons 1–10 and bonus Dungeon Map feature.
 
 This document tracks the requirements in the updated Game Design
 Document, revision 2026.11.30.8.
@@ -60,7 +60,7 @@ Document, revision 2026.11.30.8.
 |---|---|---|---|
 | AGB-NFR-001 | Text interface | VERIFIED | Current game runs through terminal commands. Manual play passed. |
 | AGB-NFR-002 | Clear feedback | VERIFIED | Feedback covers malformed requests, missing objects, blocked actions, item effects, repeated operations, Chest release, defeat, and victory. Automated checks and the manual winning route passed. |
-| AGB-NFR-003 | Robust input handling | VERIFIED | Normalization, syntax validation, multiword names, USE targeting, EOF handling, and hazard precedence are covered by the complete 106-test suite and manual rejection checks. |
+| AGB-NFR-003 | Robust input handling | VERIFIED | Normalization, syntax validation, multiword names, USE targeting, MAP argument validation, EOF handling, and hazard precedence are covered by the complete 110-test suite and manual rejection checks. |
 | AGB-NFR-004 | Repeatable demonstration paths | VERIFIED | Manual checks covered all six GDD baseline sections: successful adventure, darkness and Grue defeat, Goblin defeat, command/object interaction, persistent state, and voluntary termination. Side Chamber and Spare Lamp make the additional darkness scenarios reachable. Video recording remains pending. |
 | AGB-NFR-005 | Buildability | VERIFIED | Fresh clone of commit 0e5bc91 restored and built successfully, passed all 106 tests, and ran successfully. Wooden Door opening, movement, LOOK, and QUIT worked; the cloned working tree remained clean. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
@@ -385,3 +385,47 @@ design reconciliation, and final clean-clone checks remain pending.
 - Record and upload the demo and code-walkthrough videos.
 - Review and correct captions on both videos.
 - Verify all submission links in a signed-out browser.
+
+## Bonus Feature — Dungeon Map
+
+The following feature extends the baseline GDD requirements.
+
+| ID | Requirement | Status | Implementation and evidence |
+|---|---|---|---|
+| BONUS-MAP-001 | Dungeon Map command | VERIFIED | MapCommand implements ICommand and displays connected Rooms, directional exits, current location, Door states, and guarded exits. Four automated tests and manual checks passed. |
+
+### Implementation
+
+- MapCommand.cs implements the MAP command.
+- Program.cs registers MapCommand through ICommand.
+- Queue<Room> supports breadth-first traversal.
+- HashSet<Room> prevents repeated processing of connected Rooms.
+- Room.GetNeighbor retrieves directional connections.
+- Room.GetDoor retrieves current Door states.
+- Room.FindGuard identifies guarded exits.
+- ReferenceEquals identifies the player's current Room.
+- The existing darkness hazard prevents unsafe MAP execution.
+
+### Automated verification
+
+- Map_DisplaysCurrentLocationAndInitialDoorStates
+- Map_UpdatesAfterMovementAndDoorOpening
+- Map_ReflectsLeverActivationAndGuardedExit
+- Map_ValidatesArgumentsAndRespectsDarkness
+
+### Manual verification
+
+- MAP displayed the starting location correctly.
+- Movement updated the current-location marker.
+- Wooden Door and Iron Door displayed their changing states.
+- Activating the Lever revealed Workshop and Inner Hall.
+- The guarded exit displayed its guard indicator.
+- MAP EXTRA was rejected.
+- MAP in unlit darkness triggered Grue defeat before displaying the map.
+
+### Test results
+
+- Build succeeded.
+- Total automated tests: 110.
+- Passed: 110.
+- Failed: 0.

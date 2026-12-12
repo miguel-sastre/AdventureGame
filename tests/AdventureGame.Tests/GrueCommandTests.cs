@@ -997,4 +997,96 @@ public class GrueCommandTests
         Assert.DoesNotContain("The Lamp is now on.", afterDarkness);
         Assert.DoesNotContain("You leave the dungeon.", afterDarkness);
     }
+    [Fact]
+    public void Map_DisplaysCurrentLocationAndInitialDoorStates()
+    {
+        string output = PlayFromEntrance(
+            "MAP",
+            "QUIT");
+
+        Assert.Contains("DUNGEON MAP", output);
+        Assert.Contains("Current location: Entrance", output);
+        Assert.Contains("[Entrance] [YOU]", output);
+        Assert.Contains("(Wooden Door: CLOSED)", output);
+        Assert.Contains("(Iron Door: LOCKED)", output);
+        Assert.Contains("You leave the dungeon.", output);
+    }
+
+    [Fact]
+    public void Map_UpdatesAfterMovementAndDoorOpening()
+    {
+        string output = Play(
+            "GO EAST",
+            "map",
+            "QUIT");
+
+        Assert.Contains("DUNGEON MAP", output);
+        Assert.Contains("Current location: Gallery", output);
+        Assert.Contains("[Gallery] [YOU]", output);
+        Assert.Contains("(Wooden Door: OPEN)", output);
+        Assert.DoesNotContain("[Entrance] [YOU]", output);
+    }
+
+    [Fact]
+    public void Map_ReflectsLeverActivationAndGuardedExit()
+    {
+        string output = Play(
+            "GO EAST",
+            "TAKE LAMP",
+            "USE LAMP",
+            "GO NORTH",
+            "TAKE IRON KEY",
+            "GO SOUTH",
+            "OPEN IRON DOOR",
+            "GO EAST",
+            "MAP",
+            "INTERACT LEVER",
+            "MAP",
+            "QUIT");
+
+        int activation = output.IndexOf(
+            "You pull the Lever.",
+            StringComparison.Ordinal);
+
+        Assert.True(activation >= 0);
+
+        string before = output.Substring(0, activation);
+        string after = output.Substring(activation);
+
+        Assert.Contains("DUNGEON MAP", before);
+        Assert.Contains("DUNGEON MAP", after);
+
+        Assert.DoesNotContain("[Workshop]", before);
+        Assert.DoesNotContain("[Inner Hall]", before);
+
+        Assert.Contains("[Workshop]", after);
+        Assert.Contains("[Inner Hall]", after);
+        Assert.Contains("NORTH -> Workshop", after);
+        Assert.Contains("(Iron Door: OPEN)", after);
+        Assert.Contains("EAST -> Inner Hall [GUARDED]", after);
+    }
+
+    [Fact]
+    public void Map_ValidatesArgumentsAndRespectsDarkness()
+    {
+        string output = Play(
+            "GO EAST",
+            "GO NORTH",
+            "MAP EXTRA",
+            "MAP",
+            "QUIT");
+
+        Assert.Contains("MAP takes no arguments.", output);
+
+        Assert.Contains(
+            "You unfold your map in the darkness.",
+            output);
+
+        Assert.Contains(
+            "A Grue devours you. You have been defeated.",
+            output);
+
+        Assert.DoesNotContain("DUNGEON MAP", output);
+        Assert.DoesNotContain("You leave the dungeon.", output);
+    }
 }

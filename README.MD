@@ -4,7 +4,7 @@ COMP2400 semester project developed incrementally through Lessons 1–10.
 
 ## Current checkpoint
 
-Final integration — Lessons 1–10 complete, with final GDD demonstration checks.
+Final integration — Lessons 1–10 complete, including the bonus Dungeon Map feature.
 
 The game supports movement, inventory, darkness, Lamps, Grue hazards,
 doors, keys, Levers, Goblins, Potions, Weapons, Treasure Chests, and victory.
@@ -42,6 +42,7 @@ The game runs locally in the terminal. No server deployment is required.
 - OPEN <object name>
 - INTERACT <object name>
 - INVENTORY
+- MAP
 - QUIT
 
 Square brackets mean the ON clause is optional; do not type the brackets.
@@ -172,6 +173,56 @@ You recovered the Treasure. Victory!
 Opening the Chest without taking Treasure does not win.
 QUIT can end such a session normally.
 
+## Bonus Feature — Dungeon Map
+
+The MAP command dynamically displays the dungeon's connected rooms,
+directional exits, current player location, Door states, and guarded
+passages.
+
+The map uses a queue and a HashSet to perform breadth-first traversal.
+Each connected Room is processed once, preventing infinite loops
+through reciprocal connections.
+
+### Map indicators
+
+- [YOU] — current player location.
+- OPEN — an opened Door.
+- CLOSED — an unlocked but closed Door.
+- LOCKED — a locked Door.
+- [GUARDED] — an exit currently guarded by a Goblin.
+
+The map reflects changes to the world during gameplay. Activating
+the Lever makes Workshop and Inner Hall appear on the map.
+Opening Doors updates their displayed states.
+
+MAP takes no arguments. Attempting MAP in unlit darkness triggers
+the Grue before the map can be displayed.
+
+### Map demonstration
+
+Start a fresh game and enter:
+
+```text
+MAP
+OPEN WOODEN DOOR
+GO EAST
+MAP
+TAKE LAMP
+USE LAMP
+GO NORTH
+TAKE IRON KEY
+GO SOUTH
+OPEN IRON DOOR
+GO EAST
+MAP
+INTERACT LEVER
+MAP
+QUIT
+```
+
+The player marker changes after movement. Door states update after
+opening, and previously disconnected rooms appear after Lever activation.
+
 ## OOP structure
 
 - Item.TryUse is virtual.
@@ -224,8 +275,7 @@ Other files:
 - Lesson09-Exercises.md — Lesson 9 notes
 - Lesson10-Exercises.md — Treasure identity and victory explanations
 - RTM.MD — requirement progress and evidence
-
-## Verification
+- MapCommand.cs — dynamic dungeon map using breadth-first traversal
 
 ## Verification
 
@@ -244,11 +294,11 @@ Other files:
   rejection, persistent world changes, and voluntary termination.
 - The successful route ended in Victory.
 - Historical lesson checks remain documented in RTM.MD and exercise notes.
-
-Fresh-clone verification passed for commit 0e5bc91:
-git clone, dotnet restore, dotnet build, all 106 tests, and dotnet run
-succeeded. The Wooden Door, movement, LOOK, and QUIT worked.
-The cloned working tree remained clean.
+- The latest complete automated test run passed all 110 tests.
+- Four additional automated tests verify MAP behavior, including
+  location markers, Door states, Lever activation, guarded exits,
+  case-insensitive commands, argument validation, and Grue precedence.
+- Manual MAP demonstrations passed in illuminated rooms and darkness.
 
 ## Lesson history
 

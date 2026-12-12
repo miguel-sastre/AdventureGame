@@ -82,5 +82,20 @@ Two additional automated tests confirm that TAKE and USE attempts on
 a dropped, switched-off Lamp in unlit darkness are interrupted by the Grue.
 
 Fresh-clone verification passed for commit 0e5bc91: restore, build,
-all 106 tests, and a gameplay smoke check succeeded with a clean working tree.
+all 110 tests, and a gameplay smoke check succeeded with a clean working tree.
 Submission videos, captions, and final link checks remain pending.
+
+## Bonus — Dungeon Map
+
+The final implementation adds MapCommand as an additional ICommand
+implementation.
+
+The command uses breadth-first traversal to inspect existing Room
+connections dynamically. A Queue manages Rooms awaiting inspection,
+while a HashSet prevents repeated processing.
+
+This design reuses existing Room, Door, and Goblin information without
+duplicating the dungeon structure or modifying gameplay state.
+
+The feature demonstrates interface-based command dispatch, collection
+usage, reference identity, and graph traversal.
