@@ -280,7 +280,6 @@ Other files:
 ## Verification
 
 - Local build succeeded during final integration.
-- The latest complete automated test run passed all 106 tests.
 - Wooden Door checks confirm initial blocking, keyless opening,
   shared state, repeated-opening feedback, and two-way traversal.
 - OpenableObject tests exercise Door and TreasureChest overrides through
@@ -299,6 +298,19 @@ Other files:
   location markers, Door states, Lever activation, guarded exits,
   case-insensitive commands, argument validation, and Grue precedence.
 - Manual MAP demonstrations passed in illuminated rooms and darkness.
+
+### Final fresh-clone verification
+
+A fresh clone of commit 3436a6a was independently verified.
+
+- Git clone succeeded.
+- Package restoration succeeded.
+- Build succeeded.
+- All 110 automated tests passed.
+- The game launched successfully.
+- MAP displayed the correct player location and updated Door states.
+- Movement and QUIT worked correctly.
+- The cloned working tree remained clean.
 
 ## Lesson history
 

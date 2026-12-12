@@ -62,7 +62,7 @@ Document, revision 2026.11.30.8.
 | AGB-NFR-002 | Clear feedback | VERIFIED | Feedback covers malformed requests, missing objects, blocked actions, item effects, repeated operations, Chest release, defeat, and victory. Automated checks and the manual winning route passed. |
 | AGB-NFR-003 | Robust input handling | VERIFIED | Normalization, syntax validation, multiword names, USE targeting, MAP argument validation, EOF handling, and hazard precedence are covered by the complete 110-test suite and manual rejection checks. |
 | AGB-NFR-004 | Repeatable demonstration paths | VERIFIED | Manual checks covered all six GDD baseline sections: successful adventure, darkness and Grue defeat, Goblin defeat, command/object interaction, persistent state, and voluntary termination. Side Chamber and Spare Lamp make the additional darkness scenarios reachable. Video recording remains pending. |
-| AGB-NFR-005 | Buildability | VERIFIED | Fresh clone of commit 0e5bc91 restored and built successfully, passed all 106 tests, and ran successfully. Wooden Door opening, movement, LOOK, and QUIT worked; the cloned working tree remained clean. |
+| AGB-NFR-005 | Buildability | VERIFIED | Fresh clone of commit 3436a6a restored and built successfully. All 110 automated tests passed. The game launched successfully, MAP reflected movement and Door changes, and the cloned working tree remained clean. |
 | AGB-NFR-006 | Context-sensitive Grue narration | VERIFIED | Each command implements DescribeInterruptedAttempt. Program requests narration through ICommand when the centralized hazard interrupts an action. Narration and interrupted-action tests passed. |
 
 ## Lesson 1 evidence
@@ -352,7 +352,7 @@ design reconciliation, and final clean-clone checks remain pending.
 
   ## Final integration evidence
 
-- All 106 automated tests passed locally.
+- All 110 automated tests passed locally.
 - Wooden Door was added between Entrance and Gallery, initially
   unlocked and closed.
 - Existing full-game test routes open Wooden Door before continuing.
@@ -376,15 +376,12 @@ design reconciliation, and final clean-clone checks remain pending.
 - DESIGN-RECONCILIATION.MD records architecture differences, newer GDD
   behavior, and examples of all five required OOP concepts.
 
-## Final verification still pending
+## Final integration verification
 
-## Final verification still pending
-
-- Commit and push the final integration.
-- Verify fresh clone, restore, build, test, and run.
-- Record and upload the demo and code-walkthrough videos.
-- Review and correct captions on both videos.
-- Verify all submission links in a signed-out browser.
+- Final integration and MAP bonus committed and pushed successfully.
+Fresh-clone verification passed for commit 3436a6a. Package restoration,
+compilation, all 110 automated tests, and a gameplay smoke check
+including MAP succeeded with a clean working tree.
 
 ## Bonus Feature — Dungeon Map
 
